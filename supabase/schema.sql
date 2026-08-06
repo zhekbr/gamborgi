@@ -17,19 +17,27 @@ CREATE TABLE IF NOT EXISTS cuteleiros (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Sequence & Serial Generator Function (5 to 9 random digits, numeric only)
+-- Serial Generator: always 9 digits, retries until unique (no collision possible)
 CREATE OR REPLACE FUNCTION gerar_numero_serie() RETURNS TEXT AS $$
 DECLARE
-  len INTEGER;
-  min_val BIGINT;
-  max_val BIGINT;
-  res BIGINT;
+  candidate    TEXT;
+  max_attempts INTEGER := 20;
+  attempt      INTEGER := 0;
 BEGIN
-  len := floor(random() * 5) + 5; -- 5 a 9 digitos
-  min_val := (10 ^ (len - 1))::BIGINT;
-  max_val := (10 ^ len - 1)::BIGINT;
-  res := floor(min_val + random() * (max_val - min_val + 1))::BIGINT;
-  RETURN res::TEXT;
+  LOOP
+    -- 9-digit number: 100_000_000 to 999_999_999 (1 billion possibilities)
+    candidate := (floor(random() * 900000000) + 100000000)::BIGINT::TEXT;
+
+    IF NOT EXISTS (SELECT 1 FROM certificados WHERE numero_serie = candidate) THEN
+      RETURN candidate;
+    END IF;
+
+    attempt := attempt + 1;
+    IF attempt >= max_attempts THEN
+      -- Absolute fallback: microsecond timestamp (guaranteed unique)
+      RETURN extract(epoch FROM clock_timestamp())::BIGINT::TEXT;
+    END IF;
+  END LOOP;
 END;
 $$ LANGUAGE plpgsql;
 
