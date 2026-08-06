@@ -114,27 +114,115 @@ export async function fetchCertificateBySerial(serial: string): Promise<Certific
   return certs.find(c => c.numero_serie.toUpperCase() === normalizedSerial) || null;
 }
 
+function parseNumber(val: any): number | null {
+  if (val === undefined || val === null || val === '') return null;
+  if (typeof val === 'number') return isNaN(val) ? null : val;
+  const num = parseFloat(String(val).replace(/[^0-9.-]/g, ''));
+  return isNaN(num) ? null : num;
+}
+
 function sanitizeCertForSupabase(input: Record<string, any>): Record<string, any> {
-  const allowedKeys = new Set([
-    'nome_peca', 'comprador', 'descricao', 'tipo_aco_damasco', 'numero_camadas',
-    'comprimento_total_cm', 'comprimento_lamina_cm', 'tamanho_total_pol', 'tamanho_lamina_pol',
-    'espessura_mm', 'peso_g', 'dureza_hrc', 'modelo', 'desbaste', 'tipo_construcao',
-    'material_cabo', 'material_bainha', 'tratamento_termico', 'acabamento', 'tempo_producao',
-    'data_conclusao', 'edicao', 'foto_url', 'observacoes', 'status', 'numero_serie'
-  ]);
+  const payload: Record<string, any> = {};
 
-  const payload: Record<string, any> = { tempo_producao: '' };
-  for (const key of Object.keys(input)) {
-    if (allowedKeys.has(key) && input[key] !== undefined) {
-      payload[key] = input[key];
-    }
-  }
+  // Text fields with non-null fallbacks matching Postgres schema constraints
+  if (input.nome_peca !== undefined) payload.nome_peca = String(input.nome_peca || 'Faca Artesanal');
+  if (input.tipo_aco_damasco !== undefined) payload.tipo_aco_damasco = String(input.tipo_aco_damasco || 'Não informado');
+  if (input.material_cabo !== undefined) payload.material_cabo = String(input.material_cabo || 'Não informado');
+  if (input.tempo_producao !== undefined) payload.tempo_producao = String(input.tempo_producao || 'Não informado');
+  if (input.data_conclusao !== undefined) payload.data_conclusao = String(input.data_conclusao || new Date().toISOString().split('T')[0]);
+  if (input.foto_url !== undefined) payload.foto_url = String(input.foto_url || '-');
 
-  if (!payload.tratamento_termico && input.tempera) {
-    payload.tratamento_termico = input.tempera;
-  }
+  // Nullable text fields
+  if (input.comprador !== undefined) payload.comprador = input.comprador ? String(input.comprador) : null;
+  if (input.descricao !== undefined) payload.descricao = input.descricao ? String(input.descricao) : null;
+  if (input.material_bainha !== undefined) payload.material_bainha = input.material_bainha ? String(input.material_bainha) : null;
+  if (input.acabamento !== undefined) payload.acabamento = input.acabamento ? String(input.acabamento) : null;
+  if (input.edicao !== undefined) payload.edicao = input.edicao ? String(input.edicao) : null;
+  if (input.observacoes !== undefined) payload.observacoes = input.observacoes ? String(input.observacoes) : null;
+
+  // Treatment / Tempera
+  const trat = input.tratamento_termico || input.tempera;
+  if (trat !== undefined) payload.tratamento_termico = trat ? String(trat) : null;
+
+  // Numeric fields
+  if (input.numero_camadas !== undefined) payload.numero_camadas = parseNumber(input.numero_camadas);
+  if (input.comprimento_total_cm !== undefined) payload.comprimento_total_cm = parseNumber(input.comprimento_total_cm);
+  if (input.comprimento_lamina_cm !== undefined) payload.comprimento_lamina_cm = parseNumber(input.comprimento_lamina_cm);
+  if (input.espessura_mm !== undefined) payload.espessura_mm = parseNumber(input.espessura_mm);
+  if (input.peso_g !== undefined) payload.peso_g = parseNumber(input.peso_g);
+  if (input.dureza_hrc !== undefined) payload.dureza_hrc = parseNumber(input.dureza_hrc);
+  if (input.tamanho_total_pol !== undefined) payload.tamanho_total_pol = parseNumber(input.tamanho_total_pol);
+  if (input.tamanho_lamina_pol !== undefined) payload.tamanho_lamina_pol = parseNumber(input.tamanho_lamina_pol);
+
+  // Additional schema fields (if present in DB schema)
+  if (input.modelo !== undefined && input.modelo) payload.modelo = String(input.modelo);
+  if (input.desbaste !== undefined && input.desbaste) payload.desbaste = String(input.desbaste);
+  if (input.tipo_construcao !== undefined && input.tipo_construcao) payload.tipo_construcao = String(input.tipo_construcao);
+
+  // Status & Serial
+  if (input.status !== undefined) payload.status = String(input.status);
+  if (input.numero_serie !== undefined) payload.numero_serie = String(input.numero_serie);
 
   return payload;
+}
+
+async function insertCertWithRetry(payload: Record<string, any>): Promise<Certificate | null> {
+  if (!supabase) return null;
+  let currentPayload = { ...payload };
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data, error } = await supabase
+      .from('certificados')
+      .insert([currentPayload])
+      .select()
+      .single();
+
+    if (!error && data) {
+      return data as Certificate;
+    }
+
+    if (error && error.code === 'PGRST204') {
+      const match = error.message.match(/Could not find the '([^']+)' column/);
+      if (match && match[1]) {
+        console.warn(`[Supabase] Removendo coluna não mapeada '${match[1]}' do payload e tentando novamente...`);
+        delete currentPayload[match[1]];
+        continue;
+      }
+    }
+
+    console.error('[Supabase] Insert error:', error);
+    return null;
+  }
+  return null;
+}
+
+async function updateCertWithRetry(id: string, payload: Record<string, any>): Promise<Certificate | null> {
+  if (!supabase) return null;
+  let currentPayload = { ...payload };
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data, error } = await supabase
+      .from('certificados')
+      .update(currentPayload)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (!error && data) {
+      return data as Certificate;
+    }
+
+    if (error && error.code === 'PGRST204') {
+      const match = error.message.match(/Could not find the '([^']+)' column/);
+      if (match && match[1]) {
+        console.warn(`[Supabase] Removendo coluna não mapeada '${match[1]}' do payload e tentando novamente...`);
+        delete currentPayload[match[1]];
+        continue;
+      }
+    }
+
+    console.error('[Supabase] Update error:', error);
+    return null;
+  }
+  return null;
 }
 
 export async function createCertificate(input: NewCertificateForm): Promise<Certificate> {
@@ -156,19 +244,11 @@ export async function createCertificate(input: NewCertificateForm): Promise<Cert
         status: 'emitido'
       });
 
-      const { data, error } = await supabase
-        .from('certificados')
-        .insert([dbPayload])
-        .select()
-        .single();
-        
-      if (error) {
-        console.error('Supabase insert error:', error);
-      }
-      if (!error && data) {
+      const savedData = await insertCertWithRetry(dbPayload);
+      if (savedData) {
         const local = getCertificatesFromLocalStorage();
-        saveCertificatesToLocalStorage([data as Certificate, ...local]);
-        return data as Certificate;
+        saveCertificatesToLocalStorage([savedData, ...local]);
+        return savedData;
       }
     } catch (e) {
       console.warn('Supabase insert failed, storing locally', e);
@@ -188,27 +268,12 @@ export async function updateCertificate(id: string, input: Partial<NewCertificat
   if (isSupabaseConfigured() && supabase && isValidUuid) {
     try {
       const dbPayload = sanitizeCertForSupabase(input);
-      // Remove fields not present in partial update unless explicitly defined
-      delete dbPayload.tempo_producao;
-      if (input.tratamento_termico || input.tempera) {
-        dbPayload.tratamento_termico = input.tratamento_termico || input.tempera;
-      }
-
-      const { data, error } = await supabase
-        .from('certificados')
-        .update(dbPayload)
-        .eq('id', id)
-        .select()
-        .single();
-        
-      if (error) {
-        console.error('Supabase update error:', error);
-      }
-      if (!error && data) {
+      const savedData = await updateCertWithRetry(id, dbPayload);
+      if (savedData) {
         const local = getCertificatesFromLocalStorage();
-        const updatedLocal = local.map(c => c.id === id ? (data as Certificate) : c);
+        const updatedLocal = local.map(c => c.id === id ? savedData : c);
         saveCertificatesToLocalStorage(updatedLocal);
-        return data as Certificate;
+        return savedData;
       }
     } catch (e) {
       console.warn('Supabase update failed, updating locally', e);
