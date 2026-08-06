@@ -1,38 +1,5 @@
-import { toPng } from 'html-to-image';
+import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-
-async function convertImageToBase64(img: HTMLImageElement): Promise<void> {
-  if (!img.src || img.src.startsWith('data:')) return;
-
-  try {
-    const response = await fetch(img.src, { mode: 'cors' });
-    const blob = await response.blob();
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (reader.result) {
-          img.src = reader.result as string;
-        }
-        resolve();
-      };
-      reader.onerror = () => resolve();
-      reader.readAsDataURL(blob);
-    });
-  } catch (err) {
-    try {
-      const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth || img.width || 300;
-      canvas.height = img.naturalHeight || img.height || 300;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(img, 0, 0);
-        img.src = canvas.toDataURL('image/png');
-      }
-    } catch (e) {
-      console.warn('Could not inline image for PDF export:', img.src, e);
-    }
-  }
-}
 
 export async function exportCertificateToPdf(elementId: string, filename: string): Promise<boolean> {
   const element = document.getElementById(elementId);
@@ -42,36 +9,34 @@ export async function exportCertificateToPdf(elementId: string, filename: string
   }
 
   try {
-    const imgElements = Array.from(element.querySelectorAll('img'));
+    const images = Array.from(element.querySelectorAll('img'));
     await Promise.all(
-      imgElements.map(async (img) => {
-        if (!img.complete) {
-          await new Promise((resolve) => {
-            img.onload = resolve;
-            img.onerror = resolve;
-          });
-        }
-        await convertImageToBase64(img);
-        try {
-          if (img.decode) {
-            await img.decode();
-          }
-        } catch (e) {
-          // Ignore non-critical decode errors
-        }
+      images.map((img) => {
+        if (img.complete) return Promise.resolve();
+        return new Promise((resolve) => {
+          img.onload = resolve;
+          img.onerror = resolve;
+        });
       })
     );
 
-    const dataUrl = await toPng(element, {
-      quality: 0.95,
-      pixelRatio: 2,
-      cacheBust: false,
+    const canvas = await html2canvas(element, {
+      scale: 3,
+      useCORS: true,
+      allowTaint: true,
       backgroundColor: '#fffdfa',
-      style: {
-        transform: 'none',
-        margin: '0'
+      logging: false,
+      onclone: (clonedDoc) => {
+        const clonedEl = clonedDoc.getElementById(elementId);
+        if (clonedEl) {
+          clonedEl.style.transform = 'none';
+          clonedEl.style.margin = '0';
+          clonedEl.style.position = 'relative';
+        }
       }
     });
+
+    const imgData = canvas.toDataURL('image/jpeg', 0.95);
 
     const pdf = new jsPDF({
       orientation: 'landscape',
@@ -80,10 +45,9 @@ export async function exportCertificateToPdf(elementId: string, filename: string
       compress: true
     });
 
-    pdf.addImage(dataUrl, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
+    pdf.addImage(imgData, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
     const cleanFilename = `${filename.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
 
-    // 1. Mobile Native Web Share API (iOS Safari, Android Chrome, WhatsApp share)
     const pdfBlob = pdf.output('blob');
     const pdfFile = new File([pdfBlob], cleanFilename, { type: 'application/pdf' });
 
@@ -100,7 +64,6 @@ export async function exportCertificateToPdf(elementId: string, filename: string
       }
     }
 
-    // 2. iOS Safari fallback if Web Share is unavailable
     const isIOS = typeof window !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent);
     if (isIOS) {
       const blobUrl = URL.createObjectURL(pdfBlob);
@@ -112,7 +75,6 @@ export async function exportCertificateToPdf(elementId: string, filename: string
       return true;
     }
 
-    // 3. Desktop browser standard download
     pdf.save(cleanFilename);
     return true;
   } catch (error) {
@@ -120,6 +82,7 @@ export async function exportCertificateToPdf(elementId: string, filename: string
     return false;
   }
 }
+
 
 
 
