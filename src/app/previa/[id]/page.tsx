@@ -35,7 +35,7 @@ export default function CertificatePreviewPage({ params }: { params: Promise<{ i
     if (!certificate || !brandSettings) return;
     setExporting('pdf');
     try {
-      await downloadCertificateAsPDF(certificate, brandSettings, getVerifyUrl());
+      await downloadCertificateAsPDF(certificate, brandSettings);
     } catch (err) {
       console.error('PDF export error:', err);
       alert('Erro ao gerar PDF. Tente novamente.');
@@ -48,7 +48,7 @@ export default function CertificatePreviewPage({ params }: { params: Promise<{ i
     if (!certificate || !brandSettings) return;
     setExporting('png');
     try {
-      await downloadCertificateAsPNG(certificate, brandSettings, getVerifyUrl());
+      await downloadCertificateAsPNG(certificate, brandSettings);
     } catch (err) {
       console.error('PNG export error:', err);
       alert('Erro ao gerar imagem. Tente novamente.');

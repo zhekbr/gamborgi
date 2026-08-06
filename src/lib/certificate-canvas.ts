@@ -40,10 +40,6 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-async function getQRDataUrl(text: string): Promise<string> {
-  const QRCode = (await import('qrcode')).default;
-  return QRCode.toDataURL(text, { width: 200, margin: 1, color: { dark: '#000000', light: '#ffffff' } });
-}
 
 function drawText(
   ctx: CanvasRenderingContext2D,
@@ -103,8 +99,7 @@ function specRow(
 
 export async function generateCertificateCanvas(
   cert: Certificate,
-  brand: BrandSettings,
-  verifyUrl: string
+  brand: BrandSettings
 ): Promise<HTMLCanvasElement> {
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -184,19 +179,9 @@ export async function generateCertificateCanvas(
 
   // Certificate title block (right-aligned)
   const titleRight = CONTENT_X + CONTENT_W;
-  drawText(ctx, 'DOCUMENTO OFICIAL DE GARANTIA & AUTENTICIDADE', titleRight, curY + 30, {
-    font: '22px Inter, Arial, sans-serif',
-    color: 'rgba(120,53,15,0.75)',
-    align: 'right',
-  });
-  drawText(ctx, 'CERTIFICADO DE AUTENTICIDADE', titleRight, curY + 85, {
+  drawText(ctx, 'CERTIFICADO DE AUTENTICIDADE', titleRight, curY + 80, {
     font: 'bold 52px Georgia, "Times New Roman", serif',
     color: '#0f172a',
-    align: 'right',
-  });
-  drawText(ctx, 'CUTELARIA ARTESANAL MARCO GAMBORGI', titleRight, curY + 116, {
-    font: '600 24px Inter, Arial, sans-serif',
-    color: '#78350f',
     align: 'right',
   });
 
@@ -281,9 +266,8 @@ export async function generateCertificateCanvas(
   const RIGHT_X = CONTENT_X + LEFT_W + 28;
   const RIGHT_W = CONTENT_W - LEFT_W - 28;
 
-  // ── LEFT: Photo + QR
-  const QR_BLOCK_H = 130;
-  const PHOTO_H = BODY_H - QR_BLOCK_H - 16;
+  // ── LEFT: Photo (full height)
+  const PHOTO_H = BODY_H;
 
   // Photo box
   ctx.fillStyle = '#f8fafc';
@@ -322,40 +306,6 @@ export async function generateCertificateCanvas(
       });
     }
   }
-
-  // QR block
-  const qrY = curY + PHOTO_H + 16;
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  roundRect(ctx, CONTENT_X, qrY, LEFT_W, QR_BLOCK_H, 8);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(146,64,14,0.2)';
-  ctx.lineWidth = 1.5;
-  roundRect(ctx, CONTENT_X, qrY, LEFT_W, QR_BLOCK_H, 8);
-  ctx.stroke();
-
-  const QR_SIZE = 100;
-  try {
-    const qrDataUrl = await getQRDataUrl(verifyUrl);
-    const qrImg = await loadImage(qrDataUrl);
-    const qrX = CONTENT_X + LEFT_W - QR_SIZE - 12;
-    const qrImageY = qrY + (QR_BLOCK_H - QR_SIZE) / 2;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(qrX - 4, qrImageY - 4, QR_SIZE + 8, QR_SIZE + 8);
-    ctx.drawImage(qrImg, qrX, qrImageY, QR_SIZE, QR_SIZE);
-
-    drawText(ctx, 'Verificação Digital', CONTENT_X + 16, qrY + 38, {
-      font: 'bold 24px Inter, Arial, sans-serif',
-      color: '#0f172a',
-    });
-    drawText(ctx, 'Escaneie para autenticar', CONTENT_X + 16, qrY + 66, {
-      font: '21px Inter, Arial, sans-serif',
-      color: '#475569',
-    });
-    drawText(ctx, 'no registro oficial Gamborgi.', CONTENT_X + 16, qrY + 90, {
-      font: '21px Inter, Arial, sans-serif',
-      color: '#475569',
-    });
-  } catch (_) {}
 
   // ── RIGHT: Specs
   let rY = curY;
@@ -448,22 +398,7 @@ export async function generateCertificateCanvas(
     rY += 82;
   }
 
-  // Declaration
-  const footerTextY = curY + BODY_H - 10;
-  drawText(
-    ctx,
-    'Atesto que a peça descrita acima foi integralmente forjada e usinada de forma artesanal na oficina de Cutelaria Marco Gamborgi,',
-    RIGHT_X,
-    footerTextY - 32,
-    { font: 'italic 20px Georgia, serif', color: '#475569', maxWidth: RIGHT_W }
-  );
-  drawText(
-    ctx,
-    'atendendo aos mais rigorosos padrões de qualidade, têmpera e acabamento.',
-    RIGHT_X,
-    footerTextY - 8,
-    { font: 'italic 20px Georgia, serif', color: '#475569', maxWidth: RIGHT_W }
-  );
+
 
   // ══ FOOTER ════════════════════════════════════════════
   const FY = H - (BM2 + 28) - FOOTER_H + 10;
@@ -534,10 +469,9 @@ export async function generateCertificateCanvas(
 
 export async function downloadCertificateAsPNG(
   cert: Certificate,
-  brand: BrandSettings,
-  verifyUrl: string
+  brand: BrandSettings
 ): Promise<void> {
-  const canvas = await generateCertificateCanvas(cert, brand, verifyUrl);
+  const canvas = await generateCertificateCanvas(cert, brand);
   canvas.toBlob(
     (blob) => {
       if (!blob) return;
@@ -554,10 +488,9 @@ export async function downloadCertificateAsPNG(
 
 export async function downloadCertificateAsPDF(
   cert: Certificate,
-  brand: BrandSettings,
-  verifyUrl: string
+  brand: BrandSettings
 ): Promise<void> {
-  const canvas = await generateCertificateCanvas(cert, brand, verifyUrl);
+  const canvas = await generateCertificateCanvas(cert, brand);
   const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
 
   const { default: jsPDF } = await import('jspdf');
