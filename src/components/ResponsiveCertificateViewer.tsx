@@ -18,8 +18,8 @@ export const ResponsiveCertificateViewer: React.FC<Props> = ({ certificate, bran
     const updateScale = () => {
       if (containerRef.current) {
         const availableWidth = containerRef.current.clientWidth;
-        // 1123px is the exact A4 landscape width of CertificateDocument
-        const newScale = Math.min(1, availableWidth / 1123);
+        // 1000px is the exact A4 landscape width of CertificateDocument
+        const newScale = Math.min(1, availableWidth / 1000);
         setScale(newScale > 0 ? newScale : 1);
       }
     };
@@ -45,8 +45,8 @@ export const ResponsiveCertificateViewer: React.FC<Props> = ({ certificate, bran
     <div ref={containerRef} className="w-full flex justify-center items-center overflow-hidden py-1">
       <div 
         style={{ 
-          width: `${1123 * scale}px`,
-          height: `${794 * scale}px`,
+          width: `${1000 * scale}px`,
+          height: `${707 * scale}px`,
           position: 'relative'
         }}
         className="transition-all duration-150 rounded-xl overflow-hidden border border-slate-200/80 shadow-md bg-white shrink-0"
@@ -55,8 +55,8 @@ export const ResponsiveCertificateViewer: React.FC<Props> = ({ certificate, bran
           style={{
             transform: `scale(${scale})`,
             transformOrigin: 'top left',
-            width: '1123px',
-            height: '794px',
+            width: '1000px',
+            height: '707px',
             position: 'absolute',
             top: 0,
             left: 0
