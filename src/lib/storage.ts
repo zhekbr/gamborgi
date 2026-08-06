@@ -122,15 +122,14 @@ function parseNumber(val: any): number | null {
 }
 
 function sanitizeCertForSupabase(input: Record<string, any>): Record<string, any> {
-  const payload: Record<string, any> = {};
-
-  // Text fields with non-null fallbacks matching Postgres schema constraints
-  if (input.nome_peca !== undefined) payload.nome_peca = String(input.nome_peca || 'Faca Artesanal');
-  if (input.tipo_aco_damasco !== undefined) payload.tipo_aco_damasco = String(input.tipo_aco_damasco || 'Não informado');
-  if (input.material_cabo !== undefined) payload.material_cabo = String(input.material_cabo || 'Não informado');
-  if (input.tempo_producao !== undefined) payload.tempo_producao = String(input.tempo_producao || 'Não informado');
-  if (input.data_conclusao !== undefined) payload.data_conclusao = String(input.data_conclusao || new Date().toISOString().split('T')[0]);
-  if (input.foto_url !== undefined) payload.foto_url = String(input.foto_url || '-');
+  const payload: Record<string, any> = {
+    nome_peca: String(input.nome_peca || 'Faca Artesanal'),
+    tipo_aco_damasco: String(input.tipo_aco_damasco || 'Não informado'),
+    material_cabo: String(input.material_cabo || 'Não informado'),
+    tempo_producao: String(input.tempo_producao || 'Não informado'),
+    data_conclusao: String(input.data_conclusao || new Date().toISOString().split('T')[0]),
+    foto_url: String(input.foto_url || '-')
+  };
 
   // Nullable text fields
   if (input.comprador !== undefined) payload.comprador = input.comprador ? String(input.comprador) : null;
