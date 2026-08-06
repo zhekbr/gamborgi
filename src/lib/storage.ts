@@ -169,7 +169,7 @@ function sanitizeCertForSupabase(input: Record<string, any>): Record<string, any
 async function insertCertWithRetry(payload: Record<string, any>): Promise<Certificate | null> {
   if (!supabase) return null;
   let currentPayload = { ...payload };
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 15; attempt++) {
     const { data, error } = await supabase
       .from('certificados')
       .insert([currentPayload])
@@ -198,7 +198,7 @@ async function insertCertWithRetry(payload: Record<string, any>): Promise<Certif
 async function updateCertWithRetry(id: string, payload: Record<string, any>): Promise<Certificate | null> {
   if (!supabase) return null;
   let currentPayload = { ...payload };
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 15; attempt++) {
     const { data, error } = await supabase
       .from('certificados')
       .update(currentPayload)
