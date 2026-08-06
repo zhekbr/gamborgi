@@ -66,6 +66,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
             src={brandSettings.marca_dagua_url}
             alt="Marca D'água Marco Gamborgi"
             className="w-96 h-96 object-contain"
+            crossOrigin="anonymous"
           />
         </div>
 
@@ -83,6 +84,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   src={brandSettings.logo_url}
                   alt="Logo Marco Gamborgi"
                   className="h-16 w-auto object-contain"
+                  crossOrigin="anonymous"
                 />
               )}
             </div>
@@ -148,11 +150,18 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                 className="relative w-full flex-1 max-h-[260px] rounded overflow-hidden flex items-center justify-center p-1"
                 style={{ backgroundColor: '#f8fafc', border: '2px solid rgba(146, 64, 14, 0.3)' }}
               >
-                <img
-                  src={certificate.foto_url}
-                  alt={certificate.nome_peca}
-                  className="w-full h-full object-contain rounded"
-                />
+                {certificate.foto_url ? (
+                  <img
+                    src={certificate.foto_url}
+                    alt={certificate.nome_peca}
+                    className="w-full h-full object-contain rounded"
+                    crossOrigin="anonymous"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center text-amber-900/40 text-center">
+                    <span className="text-xs font-sans italic font-medium">Foto não disponível</span>
+                  </div>
+                )}
               </div>
 
               {/* QR Code & Verification Block */}
@@ -331,6 +340,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   src={brandSettings.carimbo_url}
                   alt="Carimbo Oficial"
                   className="h-16 w-16 object-contain opacity-90"
+                  crossOrigin="anonymous"
                 />
               )}
 
@@ -341,6 +351,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                     src={brandSettings.assinatura_url}
                     alt="Assinatura Marco Gamborgi"
                     className="h-12 w-48 object-contain mx-auto"
+                    crossOrigin="anonymous"
                   />
                 )}
                 <div className="w-44 mx-auto mt-1 pt-0.5" style={{ borderTop: '1px solid #94a3b8' }}>

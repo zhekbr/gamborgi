@@ -86,7 +86,6 @@ export interface Certificate {
   material_bainha?: string;
   tratamento_termico?: string;
   acabamento?: string;
-  tempo_producao?: string;
   data_conclusao: string;
   edicao?: string;
   foto_url: string;

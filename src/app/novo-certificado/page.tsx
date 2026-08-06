@@ -53,7 +53,6 @@ export default function NewCertificatePage() {
     material_bainha: '',
     tratamento_termico: '',
     acabamento: '',
-    tempo_producao: '',
     data_conclusao: new Date().toISOString().split('T')[0],
     edicao: generateRandomNumericSerial(),
     foto_url: '',
@@ -525,21 +524,6 @@ export default function NewCertificatePage() {
                 value={formData.data_conclusao}
                 onChange={(e) => setFormData({ ...formData, data_conclusao: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
-              />
-            </div>
-
-            {/* Tempo de Produção */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Tempo de Produção *
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="Ex: 30 dias"
-                value={formData.tempo_producao}
-                onChange={(e) => setFormData({ ...formData, tempo_producao: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-medium"
               />
             </div>
 
