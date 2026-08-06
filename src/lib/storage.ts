@@ -114,6 +114,29 @@ export async function fetchCertificateBySerial(serial: string): Promise<Certific
   return certs.find(c => c.numero_serie.toUpperCase() === normalizedSerial) || null;
 }
 
+function sanitizeCertForSupabase(input: Record<string, any>): Record<string, any> {
+  const allowedKeys = new Set([
+    'nome_peca', 'comprador', 'descricao', 'tipo_aco_damasco', 'numero_camadas',
+    'comprimento_total_cm', 'comprimento_lamina_cm', 'tamanho_total_pol', 'tamanho_lamina_pol',
+    'espessura_mm', 'peso_g', 'dureza_hrc', 'modelo', 'desbaste', 'tipo_construcao',
+    'material_cabo', 'material_bainha', 'tratamento_termico', 'acabamento', 'tempo_producao',
+    'data_conclusao', 'edicao', 'foto_url', 'observacoes', 'status', 'numero_serie'
+  ]);
+
+  const payload: Record<string, any> = { tempo_producao: '' };
+  for (const key of Object.keys(input)) {
+    if (allowedKeys.has(key) && input[key] !== undefined) {
+      payload[key] = input[key];
+    }
+  }
+
+  if (!payload.tratamento_termico && input.tempera) {
+    payload.tratamento_termico = input.tempera;
+  }
+
+  return payload;
+}
+
 export async function createCertificate(input: NewCertificateForm): Promise<Certificate> {
   const serialNumber = generateClientSerialNumber();
   
@@ -127,14 +150,15 @@ export async function createCertificate(input: NewCertificateForm): Promise<Cert
 
   if (isSupabaseConfigured() && supabase) {
     try {
+      const dbPayload = sanitizeCertForSupabase({
+        ...input,
+        numero_serie: serialNumber,
+        status: 'emitido'
+      });
+
       const { data, error } = await supabase
         .from('certificados')
-        .insert([{
-          ...input,
-          tempo_producao: '',
-          numero_serie: serialNumber,
-          status: 'emitido'
-        }])
+        .insert([dbPayload])
         .select()
         .single();
         
@@ -163,13 +187,23 @@ export async function updateCertificate(id: string, input: Partial<NewCertificat
 
   if (isSupabaseConfigured() && supabase && isValidUuid) {
     try {
+      const dbPayload = sanitizeCertForSupabase(input);
+      // Remove fields not present in partial update unless explicitly defined
+      delete dbPayload.tempo_producao;
+      if (input.tratamento_termico || input.tempera) {
+        dbPayload.tratamento_termico = input.tratamento_termico || input.tempera;
+      }
+
       const { data, error } = await supabase
         .from('certificados')
-        .update(input)
+        .update(dbPayload)
         .eq('id', id)
         .select()
         .single();
         
+      if (error) {
+        console.error('Supabase update error:', error);
+      }
       if (!error && data) {
         const local = getCertificatesFromLocalStorage();
         const updatedLocal = local.map(c => c.id === id ? (data as Certificate) : c);
