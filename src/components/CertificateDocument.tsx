@@ -292,9 +292,9 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                     </span>
                   </div>
 
-                  {/* Data de Produção */}
+                  {/* Data de Conclusão */}
                   <div className="flex justify-between pb-1" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
-                    <span className="font-medium" style={{ color: '#64748b' }}>Data de Produção:</span>
+                    <span className="font-medium" style={{ color: '#64748b' }}>Data de Conclusão:</span>
                     <span className="font-bold" style={{ color: '#0f172a' }}>
                       {new Date(certificate.data_conclusao + 'T00:00:00').toLocaleDateString('pt-BR')}
                     </span>

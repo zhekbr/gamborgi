@@ -131,12 +131,16 @@ export async function createCertificate(input: NewCertificateForm): Promise<Cert
         .from('certificados')
         .insert([{
           ...input,
+          tempo_producao: '',
           numero_serie: serialNumber,
           status: 'emitido'
         }])
         .select()
         .single();
         
+      if (error) {
+        console.error('Supabase insert error:', error);
+      }
       if (!error && data) {
         const local = getCertificatesFromLocalStorage();
         saveCertificatesToLocalStorage([data as Certificate, ...local]);

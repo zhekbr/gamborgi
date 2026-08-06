@@ -56,8 +56,8 @@ export async function exportCertificateToPdf(elementId: string, filename: string
     );
 
     const dataUrl = await toPng(element, {
-      quality: 1.0,
-      pixelRatio: 3,
+      quality: 0.95,
+      pixelRatio: 2,
       cacheBust: true,
       backgroundColor: '#fffdfa',
       style: {
@@ -73,13 +73,46 @@ export async function exportCertificateToPdf(elementId: string, filename: string
       compress: true
     });
 
-    pdf.addImage(dataUrl, 'PNG', 0, 0, 297, 210, undefined, 'FAST');
-    pdf.save(`${filename.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`);
+    pdf.addImage(dataUrl, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
+    const cleanFilename = `${filename.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+
+    // 1. Mobile Native Web Share API (iOS Safari, Android Chrome, WhatsApp share)
+    const pdfBlob = pdf.output('blob');
+    const pdfFile = new File([pdfBlob], cleanFilename, { type: 'application/pdf' });
+
+    if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+      try {
+        await navigator.share({
+          files: [pdfFile],
+          title: cleanFilename,
+          text: 'Certificado de Autenticidade - Cutelaria Marco Gamborgi'
+        });
+        return true;
+      } catch (shareErr: any) {
+        if (shareErr.name === 'AbortError') return true;
+      }
+    }
+
+    // 2. iOS Safari fallback if Web Share is unavailable
+    const isIOS = typeof window !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (isIOS) {
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.target = '_blank';
+      link.download = cleanFilename;
+      link.click();
+      return true;
+    }
+
+    // 3. Desktop browser standard download
+    pdf.save(cleanFilename);
     return true;
   } catch (error) {
     console.error('PDF export failed:', error);
     return false;
   }
 }
+
 
 

@@ -15,6 +15,7 @@ import {
   BAINHA_OPTIONS
 } from '@/lib/types';
 import Link from 'next/link';
+import { compressImageFile } from '@/lib/image-compressor';
 
 const DAMASCUS_TYPES = [
   'Twist (Torcido)',
@@ -97,15 +98,21 @@ export default function EditCertificatePage({ params }: { params: Promise<{ id: 
     loadCert();
   }, [resolvedParams.id]);
 
-  const handleImageUpload = (file: File) => {
+  const handleImageUpload = async (file: File) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      if (e.target?.result) {
-        setFormData(prev => ({ ...prev, foto_url: e.target?.result as string }));
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressedDataUrl = await compressImageFile(file);
+      setFormData(prev => ({ ...prev, foto_url: compressedDataUrl }));
+    } catch (err) {
+      console.error('Image compression failed:', err);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        if (e.target?.result) {
+          setFormData(prev => ({ ...prev, foto_url: e.target?.result as string }));
+        }
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleBladeInchesChange = (val: number) => {
