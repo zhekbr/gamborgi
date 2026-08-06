@@ -52,13 +52,20 @@ export async function exportCertificateToPdf(elementId: string, filename: string
           });
         }
         await convertImageToBase64(img);
+        try {
+          if (img.decode) {
+            await img.decode();
+          }
+        } catch (e) {
+          // Ignore non-critical decode errors
+        }
       })
     );
 
     const dataUrl = await toPng(element, {
       quality: 0.95,
       pixelRatio: 2,
-      cacheBust: true,
+      cacheBust: false,
       backgroundColor: '#fffdfa',
       style: {
         transform: 'none',
