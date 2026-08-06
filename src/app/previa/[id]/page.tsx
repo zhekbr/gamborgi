@@ -3,7 +3,7 @@
 import React, { useEffect, useState, use } from 'react';
 import Link from 'next/link';
 import { ImageDown, FileDown, ArrowLeft, Share2, Check, Pencil } from 'lucide-react';
-import { fetchCertificateById, fetchBrandSettings } from '@/lib/storage';
+import { fetchCertificateById, fetchBrandSettingsAsync } from '@/lib/storage';
 import { Certificate, BrandSettings } from '@/lib/types';
 import { ResponsiveCertificateViewer } from '@/components/ResponsiveCertificateViewer';
 import { downloadCertificateAsPDF, downloadCertificateAsPNG } from '@/lib/certificate-canvas';
@@ -18,7 +18,7 @@ export default function CertificatePreviewPage({ params }: { params: Promise<{ i
   useEffect(() => {
     async function loadData() {
       const cert = await fetchCertificateById(resolvedParams.id);
-      const settings = fetchBrandSettings();
+      const settings = await fetchBrandSettingsAsync();
       setCertificate(cert);
       setBrandSettings(settings);
     }

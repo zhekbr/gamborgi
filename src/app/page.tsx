@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Award, PlusCircle, History, ShieldCheck, Search, ArrowRight, Flame, Layers, FileText, Download } from 'lucide-react';
-import { fetchAllCertificates, fetchBrandSettings } from '@/lib/storage';
+import { fetchAllCertificates, fetchBrandSettingsAsync } from '@/lib/storage';
 import { Certificate, BrandSettings } from '@/lib/types';
 import { exportCertificateToPdf } from '@/lib/pdf-generator';
 import { CertificateDocument } from '@/components/CertificateDocument';
@@ -18,7 +18,7 @@ export default function DashboardPage() {
   useEffect(() => {
     async function loadData() {
       const certs = await fetchAllCertificates();
-      const settings = fetchBrandSettings();
+      const settings = await fetchBrandSettingsAsync();
       setCertificates(certs);
       setBrandSettings(settings);
       setLoading(false);

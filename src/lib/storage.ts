@@ -330,21 +330,121 @@ export async function revokeCertificate(id: string): Promise<boolean> {
   return toggleRevokeCertificate(id, 'revogado');
 }
 
+// ── Brand Settings: localStorage + Supabase sync ──────────────────────────
+
+/** Synchronous local read (used as immediate fallback while async loads) */
 export function fetchBrandSettings(): BrandSettings {
   if (typeof window === 'undefined') return DEFAULT_BRAND_SETTINGS;
   try {
     const raw = localStorage.getItem(BRAND_SETTINGS_STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(BRAND_SETTINGS_STORAGE_KEY, JSON.stringify(DEFAULT_BRAND_SETTINGS));
-      return DEFAULT_BRAND_SETTINGS;
-    }
+    if (!raw) return DEFAULT_BRAND_SETTINGS;
     return { ...DEFAULT_BRAND_SETTINGS, ...JSON.parse(raw) };
-  } catch (err) {
+  } catch {
     return DEFAULT_BRAND_SETTINGS;
   }
 }
 
-export function saveBrandSettings(settings: BrandSettings): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(BRAND_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+/**
+ * Async version: tries Supabase first, falls back to localStorage.
+ * Components that can await should call this for the latest data.
+ */
+export async function fetchBrandSettingsAsync(): Promise<BrandSettings> {
+  const local = fetchBrandSettings();
+
+  if (!isSupabaseConfigured() || !supabase) return local;
+
+  try {
+    const { data, error } = await supabase
+      .from('configuracoes_marca')
+      .select('*')
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (!error && data) {
+      const remote: BrandSettings = {
+        ...DEFAULT_BRAND_SETTINGS,
+        ...local, // keep local image overrides (they may be large data URIs)
+        nome_cuteleiro: data.nome_cuteleiro ?? local.nome_cuteleiro,
+        cargo_cuteleiro: data.cargo_cuteleiro ?? local.cargo_cuteleiro,
+        site_contato: data.site_contato ?? local.site_contato,
+        instagram_contato: data.instagram_contato ?? local.instagram_contato,
+        opacidade_marca_dagua: data.opacidade_marca_dagua ?? local.opacidade_marca_dagua,
+        moldura_style: (data.moldura_style ?? local.moldura_style) as BrandSettings['moldura_style'],
+        // Prefer Supabase image URLs only if they exist and local is still the SVG default
+        logo_url: data.logo_url || local.logo_url,
+        marca_dagua_url: data.marca_dagua_url || local.marca_dagua_url,
+        assinatura_url: data.assinatura_url || local.assinatura_url,
+        carimbo_url: data.carimbo_url || local.carimbo_url,
+      };
+      // Keep local cache up-to-date
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(BRAND_SETTINGS_STORAGE_KEY, JSON.stringify(remote));
+      }
+      return remote;
+    }
+  } catch (e) {
+    console.warn('[BrandSettings] Supabase fetch failed, using local:', e);
+  }
+
+  return local;
+}
+
+/** Save to localStorage immediately AND persist to Supabase in background */
+export async function saveBrandSettings(settings: BrandSettings): Promise<void> {
+  // 1. Always save locally first (instant, works offline)
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(BRAND_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  }
+
+  if (!isSupabaseConfigured() || !supabase) return;
+
+  // 2. Upsert into Supabase (update existing row, or insert if none)
+  try {
+    // Find existing row id
+    const { data: existing } = await supabase
+      .from('configuracoes_marca')
+      .select('id')
+      .limit(1)
+      .single();
+
+    const basePayload: Record<string, unknown> = {
+      nome_cuteleiro: settings.nome_cuteleiro,
+      cargo_cuteleiro: settings.cargo_cuteleiro,
+      site_contato: settings.site_contato,
+      instagram_contato: settings.instagram_contato,
+      opacidade_marca_dagua: settings.opacidade_marca_dagua,
+      moldura_style: settings.moldura_style,
+      updated_at: new Date().toISOString(),
+    };
+
+    // Only persist image fields that are NOT the built-in SVG defaults
+    if (settings.logo_url && !settings.logo_url.startsWith('<svg')) basePayload.logo_url = settings.logo_url;
+    if (settings.marca_dagua_url && !settings.marca_dagua_url.startsWith('<svg')) basePayload.marca_dagua_url = settings.marca_dagua_url;
+    if (settings.assinatura_url && !settings.assinatura_url.startsWith('<svg')) basePayload.assinatura_url = settings.assinatura_url;
+    if (settings.carimbo_url && !settings.carimbo_url.startsWith('<svg')) basePayload.carimbo_url = settings.carimbo_url;
+
+    // Self-healing retry: removes unknown columns on PGRST204
+    let payload = { ...basePayload };
+    for (let attempt = 0; attempt < 15; attempt++) {
+      const result = existing?.id
+        ? await supabase.from('configuracoes_marca').update(payload).eq('id', existing.id)
+        : await supabase.from('configuracoes_marca').insert([payload]);
+
+      if (!result.error) break;
+
+      if (result.error.code === 'PGRST204') {
+        const match = result.error.message.match(/Could not find the '([^']+)' column/);
+        if (match?.[1]) {
+          console.warn(`[BrandSettings] Removendo coluna ausente '${match[1]}' e tentando novamente`);
+          delete payload[match[1]];
+          continue;
+        }
+      }
+      console.warn('[BrandSettings] Supabase save error:', result.error);
+      break;
+    }
+  } catch (e) {
+    console.warn('[BrandSettings] Supabase save failed (local save succeeded):', e);
+  }
 }

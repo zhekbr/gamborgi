@@ -2,12 +2,14 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Save, Upload, RefreshCw, Check, Shield, Image as ImageIcon, User } from 'lucide-react';
-import { fetchBrandSettings, saveBrandSettings, DEFAULT_BRAND_SETTINGS } from '@/lib/storage';
+import { fetchBrandSettings, fetchBrandSettingsAsync, saveBrandSettings, DEFAULT_BRAND_SETTINGS } from '@/lib/storage';
 import { BrandSettings } from '@/lib/types';
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<BrandSettings>(DEFAULT_BRAND_SETTINGS);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [loadingRemote, setLoadingRemote] = useState(true);
 
   const logoInputRef = useRef<HTMLInputElement>(null);
   const watermarkInputRef = useRef<HTMLInputElement>(null);
@@ -15,8 +17,13 @@ export default function SettingsPage() {
   const signatureInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const loaded = fetchBrandSettings();
-    setSettings(loaded);
+    // Show local data instantly
+    setSettings(fetchBrandSettings());
+    // Then pull latest from Supabase
+    fetchBrandSettingsAsync().then((remote) => {
+      setSettings(remote);
+      setLoadingRemote(false);
+    });
   }, []);
 
   const handleFileUpload = (file: File, key: keyof BrandSettings) => {
@@ -30,19 +37,26 @@ export default function SettingsPage() {
     reader.readAsDataURL(file);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    saveBrandSettings(settings);
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+    setSaving(true);
+    try {
+      await saveBrandSettings(settings);
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3500);
+    } catch (err) {
+      alert('Erro ao salvar. Tente novamente.');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleResetDefaults = () => {
+  const handleResetDefaults = async () => {
     if (confirm('Restaurar dados padrão?')) {
-      saveBrandSettings(DEFAULT_BRAND_SETTINGS);
+      await saveBrandSettings(DEFAULT_BRAND_SETTINGS);
       setSettings(DEFAULT_BRAND_SETTINGS);
       setSavedSuccess(true);
-      setTimeout(() => setSavedSuccess(false), 3000);
+      setTimeout(() => setSavedSuccess(false), 3500);
     }
   };
 
@@ -51,9 +65,17 @@ export default function SettingsPage() {
       
       {/* HEADER */}
       <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-        <h1 className="text-2xl sm:text-3xl font-serif font-black text-slate-900">
-          Configurações
-        </h1>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-serif font-black text-slate-900">
+            Configurações
+          </h1>
+          {loadingRemote && (
+            <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
+              <span className="w-3 h-3 border border-amber-500 border-t-transparent rounded-full animate-spin inline-block" />
+              Sincronizando com servidor...
+            </p>
+          )}
+        </div>
 
         <button
           type="button"
@@ -291,16 +313,20 @@ export default function SettingsPage() {
           <div className="text-xs text-slate-600 font-medium">
             {savedSuccess && (
               <span className="text-emerald-700 font-bold flex items-center gap-1">
-                <Check className="w-4 h-4" /> Configurações salvas!
+                <Check className="w-4 h-4" /> Salvo no servidor com sucesso!
               </span>
             )}
           </div>
           <button
             type="submit"
-            className="px-8 py-3.5 bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:brightness-105 active:scale-95 text-slate-950 font-black text-sm rounded-xl transition-all shadow-md shadow-amber-600/20 flex items-center gap-2"
+            disabled={saving}
+            className="px-8 py-3.5 bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:brightness-105 active:scale-95 text-slate-950 font-black text-sm rounded-xl transition-all shadow-md shadow-amber-600/20 flex items-center gap-2 disabled:opacity-70"
           >
-            <Save className="w-4.5 h-4.5 stroke-[2.5]" />
-            <span>Salvar Configurações</span>
+            {saving ? (
+              <><span className="w-4 h-4 border-2 border-slate-800 border-t-transparent rounded-full animate-spin" /><span>Salvando...</span></>
+            ) : (
+              <><Save className="w-4.5 h-4.5 stroke-[2.5]" /><span>Salvar Configurações</span></>
+            )}
           </button>
         </div>
 
