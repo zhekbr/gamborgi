@@ -151,12 +151,24 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                 style={{ backgroundColor: '#f8fafc', border: '2px solid rgba(146, 64, 14, 0.3)' }}
               >
                 {certificate.foto_url ? (
-                  <img
-                    src={certificate.foto_url}
-                    alt={certificate.nome_peca}
-                    className="w-full h-full object-contain rounded"
-                    crossOrigin={certificate.foto_url?.startsWith('http') ? 'anonymous' : undefined}
-                  />
+                  <div className="w-full h-full relative rounded overflow-hidden flex items-center justify-center">
+                    <svg 
+                      className="w-full h-full max-h-[250px] object-contain rounded"
+                      viewBox="0 0 1000 1000"
+                      preserveAspectRatio="xMidYMid meet"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <image
+                        href={certificate.foto_url}
+                        xlinkHref={certificate.foto_url}
+                        x="0"
+                        y="0"
+                        width="1000"
+                        height="1000"
+                        preserveAspectRatio="xMidYMid meet"
+                      />
+                    </svg>
+                  </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center text-amber-900/40 text-center">
                     <span className="text-xs font-sans italic font-medium">Foto não disponível</span>
