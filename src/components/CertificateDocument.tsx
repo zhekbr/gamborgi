@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { QRCodeSVG } from 'qrcode.react';
 import { Certificate, BrandSettings } from '@/lib/types';
 
 interface CertificateDocumentProps {
@@ -17,10 +16,6 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
   id = 'certificate-a4-document',
   isPublicView = false
 }) => {
-  // Public verification URL
-  const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://marcogamborgi.com.br';
-  const verifyUrl = `${baseUrl}/verificar/${certificate.numero_serie}`;
-
   const opacity = brandSettings.opacidade_marca_dagua || 0.10;
 
   return (
@@ -90,18 +85,9 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
             </div>
 
             <div className="text-right">
-              <span 
-                className="inline-block text-[11px] font-sans uppercase tracking-[0.3em] font-semibold px-3 py-1 rounded mb-1"
-                style={{ color: '#78350f', backgroundColor: 'rgba(254, 243, 199, 0.6)', border: '1px solid rgba(146, 64, 14, 0.2)' }}
-              >
-                Documento Oficial de Garantia & Autenticidade
-              </span>
               <h1 className="text-2xl font-bold tracking-wide" style={{ color: '#0f172a' }}>
                 CERTIFICADO DE AUTENTICIDADE
               </h1>
-              <p className="text-xs font-sans tracking-wider uppercase font-semibold" style={{ color: '#78350f' }}>
-                CUTELARIA ARTESANAL MARCO GAMBORGI
-              </p>
             </div>
           </div>
 
@@ -143,17 +129,17 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
           {/* MAIN TWO-COLUMN BODY */}
           <div className="grid grid-cols-12 gap-6 my-2 flex-1 items-start">
             
-            {/* LEFT COLUMN: KNIFE PHOTO & QR CODE */}
-            <div className="col-span-5 flex flex-col items-center justify-between h-full space-y-3">
+            {/* LEFT COLUMN: KNIFE PHOTO */}
+            <div className="col-span-5 flex flex-col items-center justify-between h-full">
               {/* Photo Box */}
               <div 
-                className="relative w-full flex-1 max-h-[260px] rounded overflow-hidden flex items-center justify-center p-1"
+                className="relative w-full h-full rounded overflow-hidden flex items-center justify-center p-1"
                 style={{ backgroundColor: '#f8fafc', border: '2px solid rgba(146, 64, 14, 0.3)' }}
               >
                 {certificate.foto_url ? (
                   <div className="w-full h-full relative rounded overflow-hidden flex items-center justify-center">
                     <svg 
-                      className="w-full h-full max-h-[250px] object-contain rounded"
+                      className="w-full h-full object-contain rounded"
                       viewBox="0 0 1000 1000"
                       preserveAspectRatio="xMidYMid meet"
                       xmlns="http://www.w3.org/2000/svg"
@@ -174,27 +160,6 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                     <span className="text-xs font-sans italic font-medium">Foto não disponível</span>
                   </div>
                 )}
-              </div>
-
-              {/* QR Code & Verification Block */}
-              <div 
-                className="w-full flex items-center justify-between p-2.5 rounded shadow-sm"
-                style={{ backgroundColor: 'rgba(255, 255, 255, 0.9)', border: '1px solid rgba(146, 64, 14, 0.2)' }}
-              >
-                <div className="flex-1 pr-2">
-                  <p className="text-[11px] font-sans font-bold" style={{ color: '#0f172a' }}>Verificação Digital</p>
-                  <p className="text-[9px] font-sans leading-tight mt-0.5" style={{ color: '#475569' }}>
-                    Escanear para autenticar no registro oficial da Cutelaria Gamborgi.
-                  </p>
-                </div>
-                <div className="p-1 rounded" style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-                  <QRCodeSVG
-                    value={verifyUrl}
-                    size={52}
-                    level="M"
-                    includeMargin={false}
-                  />
-                </div>
               </div>
             </div>
 
@@ -310,13 +275,6 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                     </span>
                   </div>
 
-                  {/* Data de Conclusão */}
-                  <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
-                    <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Data de Conclusão:</span>
-                    <span className="font-bold truncate max-w-[130px]" style={{ color: '#0f172a' }}>
-                      {new Date(certificate.data_conclusao + 'T00:00:00').toLocaleDateString('pt-BR')}
-                    </span>
-                  </div>
 
                 </div>
 
@@ -337,10 +295,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                 )}
               </div>
 
-              {/* DECLARATION OF AUTHENTICITY */}
-              <p className="text-[10px] font-sans italic leading-snug mt-2" style={{ color: '#475569' }}>
-                Atesto que a peça descrita acima foi integralmente forjada e usinada de forma artesanal na oficina de Cutelaria Marco Gamborgi, atendendo aos mais rigorosos padrões de qualidade, têmpera e acabamento.
-              </p>
+
             </div>
           </div>
 
