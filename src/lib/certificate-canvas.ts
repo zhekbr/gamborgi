@@ -499,18 +499,22 @@ export async function downloadCertificateAsPDF(
 
   const filename = `Certificado_${cert.numero_serie.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
 
-  const pdfBlob = pdf.output('blob');
-  const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
-
-  // Mobile share sheet
-  if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-    try {
-      await navigator.share({ files: [pdfFile], title: filename });
-      return;
-    } catch (e: any) {
-      if (e.name === 'AbortError') return;
+  // Share sheet: apenas em dispositivos mobile com suporte real a arquivos
+  const isMobile = navigator.maxTouchPoints > 0;
+  if (isMobile && navigator.canShare) {
+    const pdfBlob = pdf.output('blob');
+    const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+    if (navigator.canShare({ files: [pdfFile] })) {
+      try {
+        await navigator.share({ files: [pdfFile], title: filename });
+        return;
+      } catch (e: any) {
+        if (e.name === 'AbortError') return;
+        // Qualquer outro erro → fallback para download direto
+      }
     }
   }
 
+  // Desktop (e fallback mobile): download direto
   pdf.save(filename);
 }
