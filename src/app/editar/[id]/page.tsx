@@ -51,7 +51,6 @@ export default function EditCertificatePage({ params }: { params: Promise<{ id: 
     dureza_hrc: 60,
     material_cabo: '',
     material_bainha: '',
-    texto_livre: '',
     tratamento_termico: 'Têmpera Seletiva com Revenimento Duplo',
     acabamento: 'Revelado em Cloreto Férrico & Acetinado',
     data_conclusao: new Date().toISOString().split('T')[0],
@@ -86,7 +85,6 @@ export default function EditCertificatePage({ params }: { params: Promise<{ id: 
           tipo_construcao: cert.tipo_construcao || '',
           material_cabo: cert.material_cabo || '',
           material_bainha: cert.material_bainha || '',
-          texto_livre: cert.texto_livre || '',
           tratamento_termico: cert.tratamento_termico || '',
           acabamento: cert.acabamento || '',
           data_conclusao: cert.data_conclusao || new Date().toISOString().split('T')[0],
@@ -498,20 +496,6 @@ export default function EditCertificatePage({ params }: { params: Promise<{ id: 
                 value={formData.material_bainha || ''}
                 onChange={(e) => setFormData({ ...formData, material_bainha: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
-              />
-            </div>
-
-            {/* Texto Livre */}
-            <div className="sm:col-span-2 lg:col-span-3">
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Texto Livre <span className="font-normal text-slate-400">(aparece abaixo de Bainha no certificado)</span>
-              </label>
-              <textarea
-                rows={2}
-                placeholder="Ex: Peça única sob encomenda. Garantia vitalícia de reafio."
-                value={formData.texto_livre || ''}
-                onChange={(e) => setFormData({ ...formData, texto_livre: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-white border border-amber-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-medium"
               />
             </div>
 

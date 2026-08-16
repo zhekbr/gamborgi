@@ -263,15 +263,6 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                     </span>
                   </div>
 
-                  {/* Texto Livre */}
-                  {certificate.texto_livre && (
-                    <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
-                      <span className="font-bold break-words" style={{ color: '#0f172a', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
-                        {certificate.texto_livre}
-                      </span>
-                    </div>
-                  )}
-
                 </div>
 
                 {certificate.observacoes && (
