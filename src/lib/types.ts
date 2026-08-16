@@ -84,6 +84,7 @@ export interface Certificate {
   tipo_construcao?: string;
   material_cabo: string;
   material_bainha?: string;
+  texto_livre?: string;
   tratamento_termico?: string;
   acabamento?: string;
   data_conclusao: string;

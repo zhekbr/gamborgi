@@ -52,6 +52,7 @@ export default function NewCertificatePage() {
     tipo_construcao: '',
     material_cabo: '',
     material_bainha: '',
+    texto_livre: '',
     tratamento_termico: '',
     acabamento: '',
     data_conclusao: new Date().toISOString().split('T')[0],
@@ -268,41 +269,29 @@ export default function NewCertificatePage() {
               />
             </div>
 
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Descrição da Peça
-              </label>
-              <textarea
-                rows={2}
-                placeholder="Descrição resumida gravada no certificado..."
-                value={formData.descricao || ''}
-                onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-medium"
-              />
-            </div>
           </div>
         </div>
 
-        {/* 3. TECHNICAL SPECS */}
+        {/* 3. FICHA TÉCNICA — mesma ordem do certificado */}
         <div className="glass-panel bg-white rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm border border-slate-200">
           <h2 className="text-sm font-serif font-bold text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
             <Layers className="w-4 h-4 text-amber-700" />
-            <span>3. Ficha Técnica da Faca</span>
+            <span>3. Ficha Técnica</span>
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            
-            {/* Modelo */}
+
+            {/* Padrão Damasco / Aço */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Modelo *
+                Aço / Padrão *
               </label>
               <input
                 type="text"
                 required
-                placeholder="Ex: gaúcha, chef, churrasco, utilitária, bowie..."
-                value={formData.modelo || ''}
-                onChange={(e) => setFormData({ ...formData, modelo: e.target.value })}
+                placeholder="Ex: Twist, Feather, Fire-ball, San Mai..."
+                value={formData.tipo_aco_damasco}
+                onChange={(e) => setFormData({ ...formData, tipo_aco_damasco: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
               />
             </div>
@@ -310,7 +299,7 @@ export default function NewCertificatePage() {
             {/* Tamanho total (em polegadas) */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Tamanho Total (Polegadas ") *
+                Tamanho Total (pol ") *
               </label>
               <input
                 type="number"
@@ -329,7 +318,7 @@ export default function NewCertificatePage() {
             {/* Tamanho lâmina (em polegadas) */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Tamanho Lâmina (Polegadas ") *
+                Tamanho Lâmina (pol ") *
               </label>
               <input
                 type="number"
@@ -369,7 +358,7 @@ export default function NewCertificatePage() {
               <input
                 type="text"
                 required
-                placeholder="Ex: hollow, full-flat, scandi, convex..."
+                placeholder="Ex: Hollow, Full-Flat, Scandi, Convex..."
                 value={formData.desbaste || ''}
                 onChange={(e) => setFormData({ ...formData, desbaste: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
@@ -384,7 +373,7 @@ export default function NewCertificatePage() {
               <input
                 type="text"
                 required
-                placeholder="Ex: integral, seletiva..."
+                placeholder="Ex: Integral, Seletiva..."
                 value={formData.tempera || ''}
                 onChange={(e) => setFormData({ ...formData, tempera: e.target.value, tratamento_termico: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
@@ -394,32 +383,87 @@ export default function NewCertificatePage() {
             {/* Tipo de Construção */}
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Tipo de Construção *
+                Construção *
               </label>
               <input
                 type="text"
                 required
-                placeholder="Ex: integral hidden-tang, integral full-tang, full-tang, montada..."
+                placeholder="Ex: Full-Tang, Integral Hidden-Tang, Montada..."
                 value={formData.tipo_construcao || ''}
                 onChange={(e) => setFormData({ ...formData, tipo_construcao: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
               />
             </div>
 
-            {/* Padrão Damasco / Material Lâmina */}
+            {/* Acabamento */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Padrão Damasco / Aço *
+                Acabamento *
               </label>
               <input
                 type="text"
                 required
-                placeholder="Ex: Twist, Feather, Random, San Mai..."
-                value={formData.tipo_aco_damasco}
-                onChange={(e) => setFormData({ ...formData, tipo_aco_damasco: e.target.value })}
+                placeholder="Ex: Polido, Acetinado, Stone-Washed, Bruto de Forja..."
+                value={formData.acabamento || ''}
+                onChange={(e) => setFormData({ ...formData, acabamento: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
               />
             </div>
+
+            {/* Material do Cabo */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Material do Cabo *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Ex: Jacarandá, Ivorywood, Chifre de Cervo..."
+                value={formData.material_cabo}
+                onChange={(e) => setFormData({ ...formData, material_cabo: e.target.value })}
+                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
+              />
+            </div>
+
+            {/* Bainha */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Bainha *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Ex: Couro Bovino, Couro de Búfalo, Kydex..."
+                value={formData.material_bainha || ''}
+                onChange={(e) => setFormData({ ...formData, material_bainha: e.target.value })}
+                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
+              />
+            </div>
+
+            {/* Texto Livre — aparece abaixo de Bainha no certificado */}
+            <div className="sm:col-span-2 lg:col-span-3">
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Texto Livre <span className="font-normal text-slate-400">(aparece abaixo de Bainha no certificado)</span>
+              </label>
+              <textarea
+                rows={2}
+                placeholder="Ex: Peça única sob encomenda. Garantia vitalícia de reafio."
+                value={formData.texto_livre || ''}
+                onChange={(e) => setFormData({ ...formData, texto_livre: e.target.value })}
+                className="w-full px-3.5 py-2.5 bg-white border border-amber-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-medium"
+              />
+            </div>
+
+          </div>
+        </div>
+
+        {/* 4. COMPLEMENTAR */}
+        <div className="glass-panel bg-white rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm border border-slate-200">
+          <h2 className="text-sm font-serif font-bold text-slate-900 border-b border-slate-100 pb-2">
+            4. Complementar
+          </h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
             {/* Nº de Camadas */}
             <div>
@@ -431,21 +475,6 @@ export default function NewCertificatePage() {
                 placeholder="Ex: 240"
                 value={formData.numero_camadas || ''}
                 onChange={(e) => setFormData({ ...formData, numero_camadas: e.target.value ? Number(e.target.value) : undefined })}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-medium"
-              />
-            </div>
-
-            {/* Dureza (HRC) */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Dureza (HRC)
-              </label>
-              <input
-                type="number"
-                step="0.5"
-                placeholder="Ex: 60"
-                value={formData.dureza_hrc || ''}
-                onChange={(e) => setFormData({ ...formData, dureza_hrc: e.target.value ? Number(e.target.value) : undefined })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-medium"
               />
             </div>
@@ -464,66 +493,10 @@ export default function NewCertificatePage() {
               />
             </div>
 
-          </div>
-        </div>
-
-        {/* 4. MATERIALS & FINISH */}
-        <div className="glass-panel bg-white rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm border border-slate-200">
-          <h2 className="text-sm font-serif font-bold text-slate-900 border-b border-slate-100 pb-2">
-            4. Acabamento, Bainha & Produção
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            
-            {/* Acabamento */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Acabamento *
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="Ex: polido, acetinado, oxidado, fosfatizado, stone-washed, bruto de forja..."
-                value={formData.acabamento || ''}
-                onChange={(e) => setFormData({ ...formData, acabamento: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
-              />
-            </div>
-
-            {/* Material do Cabo */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Material do Cabo *
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="Ex: Jacarandá da Bahia, Chifre de Cervo..."
-                value={formData.material_cabo}
-                onChange={(e) => setFormData({ ...formData, material_cabo: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-medium"
-              />
-            </div>
-
-            {/* Bainha */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Bainha *
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="Ex: couro bovino, couro de búfalo, kydex, estojo, case..."
-                value={formData.material_bainha || ''}
-                onChange={(e) => setFormData({ ...formData, material_bainha: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
-              />
-            </div>
-
             {/* Data de Produção / Conclusão */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Data de Produção / Conclusão *
+                Data de Conclusão *
               </label>
               <input
                 type="date"
@@ -535,18 +508,19 @@ export default function NewCertificatePage() {
             </div>
 
             {/* Observações */}
-            <div className="sm:col-span-2">
+            <div className="sm:col-span-2 lg:col-span-3">
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Observações
+                Observações <span className="font-normal text-slate-400">(rodapé interno, não aparece no certificado principal)</span>
               </label>
               <textarea
                 rows={2}
-                placeholder="Observações adicionais..."
+                placeholder="Ex: Mantenha sua faca limpa e lubrificada."
                 value={formData.observacoes || ''}
                 onChange={(e) => setFormData({ ...formData, observacoes: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-medium"
               />
             </div>
+
           </div>
         </div>
 

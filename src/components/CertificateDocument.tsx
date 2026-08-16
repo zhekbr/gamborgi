@@ -85,7 +85,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
             </div>
 
             <div className="text-right">
-              <h1 className="text-2xl font-bold tracking-wide" style={{ color: '#0f172a' }}>
+              <h1 className="text-4xl font-bold tracking-wide" style={{ color: '#0f172a' }}>
                 CERTIFICADO DE AUTENTICIDADE
               </h1>
             </div>
@@ -178,27 +178,15 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   )}
                 </h2>
 
-                {certificate.descricao && (
-                  <p className="text-xs font-sans italic mb-3 leading-relaxed break-words max-w-full" style={{ color: '#334155', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
-                    "{certificate.descricao}"
-                  </p>
-                )}
+
 
                 {/* Specs Grid */}
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs font-sans">
-                  
-                  {/* Modelo */}
-                  <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
-                    <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Modelo:</span>
-                    <span className="font-bold truncate max-w-[130px]" style={{ color: '#0f172a' }} title={certificate.modelo || 'Artesanal'}>
-                      {certificate.modelo || 'Artesanal'}
-                    </span>
-                  </div>
+                <div className="grid grid-cols-1 gap-y-1.5 text-xs font-sans">
 
                   {/* Padrão Damasco / Aço */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Aço / Padrão:</span>
-                    <span className="font-bold truncate max-w-[130px]" style={{ color: '#0f172a' }} title={certificate.tipo_aco_damasco}>
+                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.tipo_aco_damasco}>
                       {certificate.tipo_aco_damasco}
                     </span>
                   </div>
@@ -206,7 +194,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   {/* Tamanho Total (Polegadas / cm) */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Tamanho Total:</span>
-                    <span className="font-bold truncate max-w-[130px]" style={{ color: '#0f172a' }}>
+                    <span className="font-bold" style={{ color: '#0f172a' }}>
                       {certificate.tamanho_total_pol || (certificate.comprimento_total_cm ? (certificate.comprimento_total_cm / 2.54).toFixed(1) : '-')}″ ({certificate.comprimento_total_cm} cm)
                     </span>
                   </div>
@@ -214,7 +202,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   {/* Tamanho Lâmina (Polegadas / cm) */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Tamanho Lâmina:</span>
-                    <span className="font-bold truncate max-w-[130px]" style={{ color: '#0f172a' }}>
+                    <span className="font-bold" style={{ color: '#0f172a' }}>
                       {certificate.tamanho_lamina_pol || (certificate.comprimento_lamina_cm ? (certificate.comprimento_lamina_cm / 2.54).toFixed(1) : '-')}″ ({certificate.comprimento_lamina_cm} cm)
                     </span>
                   </div>
@@ -223,14 +211,14 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   {certificate.espessura_mm ? (
                     <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                       <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Espessura:</span>
-                      <span className="font-bold truncate max-w-[130px]" style={{ color: '#0f172a' }}>{certificate.espessura_mm} mm</span>
+                      <span className="font-bold" style={{ color: '#0f172a' }}>{certificate.espessura_mm} mm</span>
                     </div>
                   ) : null}
 
                   {/* Desbaste */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Desbaste:</span>
-                    <span className="font-bold truncate max-w-[130px]" style={{ color: '#0f172a' }} title={certificate.desbaste || 'Custom'}>
+                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.desbaste || 'Custom'}>
                       {certificate.desbaste || 'Custom'}
                     </span>
                   </div>
@@ -238,7 +226,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   {/* Têmpera */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Têmpera:</span>
-                    <span className="font-bold truncate max-w-[130px]" style={{ color: '#0f172a' }} title={certificate.tempera || certificate.tratamento_termico}>
+                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.tempera || certificate.tratamento_termico}>
                       {certificate.tempera || certificate.tratamento_termico || 'Seletiva'}
                     </span>
                   </div>
@@ -246,7 +234,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   {/* Tipo de Construção */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Construção:</span>
-                    <span className="font-bold truncate max-w-[130px]" style={{ color: '#0f172a' }} title={certificate.tipo_construcao}>
+                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.tipo_construcao}>
                       {certificate.tipo_construcao || 'Full-Tang'}
                     </span>
                   </div>
@@ -254,7 +242,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   {/* Acabamento */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Acabamento:</span>
-                    <span className="font-bold truncate max-w-[130px]" style={{ color: '#0f172a' }} title={certificate.acabamento}>
+                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.acabamento}>
                       {certificate.acabamento || 'Acetinado'}
                     </span>
                   </div>
@@ -262,7 +250,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   {/* Material do Cabo */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Material do Cabo:</span>
-                    <span className="font-bold truncate max-w-[130px]" style={{ color: '#0f172a' }} title={certificate.material_cabo}>
+                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.material_cabo}>
                       {certificate.material_cabo}
                     </span>
                   </div>
@@ -270,11 +258,19 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   {/* Bainha */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Bainha:</span>
-                    <span className="font-bold truncate max-w-[130px]" style={{ color: '#0f172a' }} title={certificate.material_bainha}>
+                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.material_bainha}>
                       {certificate.material_bainha || 'Couro Bovino'}
                     </span>
                   </div>
 
+                  {/* Texto Livre */}
+                  {certificate.texto_livre && (
+                    <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
+                      <span className="font-bold break-words" style={{ color: '#0f172a', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
+                        {certificate.texto_livre}
+                      </span>
+                    </div>
+                  )}
 
                 </div>
 
