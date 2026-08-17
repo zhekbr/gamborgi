@@ -133,30 +133,28 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
             <div className="col-span-5 flex flex-col items-center justify-between h-full">
               {/* Photo Box */}
               <div 
-                className="relative w-full h-full rounded overflow-hidden flex items-center justify-center p-1"
+                className="relative w-full h-full rounded overflow-hidden"
                 style={{ backgroundColor: '#f8fafc', border: '2px solid rgba(146, 64, 14, 0.3)' }}
               >
                 {certificate.foto_url ? (
-                  <div className="w-full h-full relative rounded overflow-hidden flex items-center justify-center">
-                    <svg 
-                      className="w-full h-full object-contain rounded"
-                      viewBox="0 0 1000 1000"
-                      preserveAspectRatio="xMidYMid meet"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <image
-                        href={certificate.foto_url}
-                        xlinkHref={certificate.foto_url}
-                        x="0"
-                        y="0"
-                        width="1000"
-                        height="1000"
-                        preserveAspectRatio="xMidYMid meet"
-                      />
-                    </svg>
-                  </div>
+                  <svg 
+                    className="w-full h-full"
+                    viewBox="0 0 1000 1000"
+                    preserveAspectRatio="xMidYMid slice"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <image
+                      href={certificate.foto_url}
+                      xlinkHref={certificate.foto_url}
+                      x="0"
+                      y="0"
+                      width="1000"
+                      height="1000"
+                      preserveAspectRatio="xMidYMid slice"
+                    />
+                  </svg>
                 ) : (
-                  <div className="flex flex-col items-center justify-center text-amber-900/40 text-center">
+                  <div className="w-full h-full flex flex-col items-center justify-center text-amber-900/40 text-center">
                     <span className="text-xs font-sans italic font-medium">Foto não disponível</span>
                   </div>
                 )}

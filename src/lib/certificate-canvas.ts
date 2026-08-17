@@ -284,20 +284,24 @@ export async function generateCertificateCanvas(
       const boxAR = LEFT_W / PHOTO_H;
       const imgAR = photoImg.naturalWidth / photoImg.naturalHeight;
       let dw: number, dh: number;
+      // cover: escala para preencher o box inteiro, cortando o excesso
       if (imgAR > boxAR) {
-        dw = LEFT_W - 16;
-        dh = dw / imgAR;
-      } else {
-        dh = PHOTO_H - 16;
+        // imagem mais larga → ajusta altura para preencher, corta largura
+        dh = PHOTO_H;
         dw = dh * imgAR;
+      } else {
+        // imagem mais alta → ajusta largura para preencher, corta altura
+        dw = LEFT_W;
+        dh = dw / imgAR;
       }
       const dx = CONTENT_X + (LEFT_W - dw) / 2;
       const dy = curY + (PHOTO_H - dh) / 2;
       ctx.save();
-      roundRect(ctx, CONTENT_X + 5, curY + 5, LEFT_W - 10, PHOTO_H - 10, 5);
+      roundRect(ctx, CONTENT_X, curY, LEFT_W, PHOTO_H, 8);
       ctx.clip();
       ctx.drawImage(photoImg, dx, dy, dw, dh);
       ctx.restore();
+
     } catch (_) {
       drawText(ctx, 'Foto não disponível', CONTENT_X + LEFT_W / 2, curY + PHOTO_H / 2, {
         font: '28px Inter, Arial, sans-serif',
@@ -326,21 +330,9 @@ export async function generateCertificateCanvas(
   ctx.stroke();
   rY += 68;
 
-  // Description
-  if (cert.descricao) {
-    drawText(ctx, `"${cert.descricao}"`, RIGHT_X, rY + 28, {
-      font: 'italic 24px Georgia, serif',
-      color: '#334155',
-      maxWidth: RIGHT_W,
-    });
-    rY += 48;
-  }
-
-  // Build spec list
+  // Build spec list — mesma ordem do certificado React (sem Modelo e sem Dureza)
   const specs: [string, string][] = [];
-  specs.push(['Modelo', cert.modelo || 'Artesanal']);
   specs.push(['Aço / Padrão', cert.tipo_aco_damasco || '—']);
-  if (cert.numero_camadas) specs.push(['Camadas', String(cert.numero_camadas)]);
 
   const totalStr = cert.tamanho_total_pol
     ? `${cert.tamanho_total_pol}" (${cert.comprimento_total_cm} cm)`
@@ -353,9 +345,6 @@ export async function generateCertificateCanvas(
   specs.push(['Tamanho Lâmina', lamStr]);
 
   if (cert.espessura_mm) specs.push(['Espessura', `${cert.espessura_mm} mm`]);
-  if (cert.peso_g) specs.push(['Peso', `${cert.peso_g} g`]);
-  if (cert.dureza_hrc) specs.push(['Dureza', `${cert.dureza_hrc} HRC`]);
-
   specs.push(['Desbaste', cert.desbaste || '—']);
   specs.push(['Têmpera', cert.tempera || cert.tratamento_termico || '—']);
   specs.push(['Construção', cert.tipo_construcao || '—']);
@@ -363,19 +352,14 @@ export async function generateCertificateCanvas(
   specs.push(['Material do Cabo', cert.material_cabo || '—']);
   specs.push(['Bainha', cert.material_bainha || '—']);
 
-  // 2-column grid
-  const colW2 = Math.floor(RIGHT_W / 2) - 10;
-  const ROW_H = 46;
+  // 1-column list
+  const ROW_H = 42;
   for (let i = 0; i < specs.length; i++) {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    const sx = RIGHT_X + col * (colW2 + 20);
-    const sy = rY + row * ROW_H + 32;
-    specRow(ctx, specs[i][0], specs[i][1], sx, sy, colW2);
+    const sy = rY + i * ROW_H + 32;
+    specRow(ctx, specs[i][0], specs[i][1], RIGHT_X, sy, RIGHT_W);
   }
 
-  const usedRows = Math.ceil(specs.length / 2);
-  rY += usedRows * ROW_H + 20;
+  rY += specs.length * ROW_H + 20;
 
   // Observations
   if (cert.observacoes) {
