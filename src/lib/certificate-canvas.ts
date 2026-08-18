@@ -76,12 +76,12 @@ function specRow(
   const midX = x + colW / 2 - 10;
   // label
   ctx.save();
-  ctx.font = '26px Inter, Arial, sans-serif';
+  ctx.font = '30px Inter, Arial, sans-serif';
   ctx.fillStyle = '#64748b';
   ctx.textAlign = 'left';
   ctx.fillText(label, x, y, midX - x);
   // value
-  ctx.font = 'bold 26px Inter, Arial, sans-serif';
+  ctx.font = 'bold 30px Inter, Arial, sans-serif';
   ctx.fillStyle = '#0f172a';
   ctx.textAlign = 'right';
   ctx.fillText(value, x + colW, y, colW / 2 + 10);
@@ -89,8 +89,8 @@ function specRow(
   ctx.strokeStyle = 'rgba(226,232,240,0.9)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(x, y + 10);
-  ctx.lineTo(x + colW, y + 10);
+  ctx.moveTo(x, y + 12);
+  ctx.lineTo(x + colW, y + 12);
   ctx.stroke();
   ctx.restore();
 }
@@ -284,15 +284,15 @@ export async function generateCertificateCanvas(
       const boxAR = LEFT_W / PHOTO_H;
       const imgAR = photoImg.naturalWidth / photoImg.naturalHeight;
       let dw: number, dh: number;
-      // cover: escala para preencher o box inteiro, cortando o excesso
+      // meet: mostra a faca inteira sem cortes, centralizada no box
       if (imgAR > boxAR) {
-        // imagem mais larga → ajusta altura para preencher, corta largura
-        dh = PHOTO_H;
-        dw = dh * imgAR;
-      } else {
-        // imagem mais alta → ajusta largura para preencher, corta altura
-        dw = LEFT_W;
+        // imagem mais larga → ajusta largura, centraliza verticalmente
+        dw = LEFT_W - 8;
         dh = dw / imgAR;
+      } else {
+        // imagem mais alta → ajusta altura, centraliza horizontalmente
+        dh = PHOTO_H - 8;
+        dw = dh * imgAR;
       }
       const dx = CONTENT_X + (LEFT_W - dw) / 2;
       const dy = curY + (PHOTO_H - dh) / 2;
@@ -316,8 +316,8 @@ export async function generateCertificateCanvas(
 
   // Knife name
   const knifeTitle = cert.nome_peca + (cert.edicao ? `  — Ed. #${cert.edicao}` : '');
-  drawText(ctx, knifeTitle, RIGHT_X, rY + 42, {
-    font: 'bold 40px Georgia, "Times New Roman", serif',
+  drawText(ctx, knifeTitle, RIGHT_X, rY + 48, {
+    font: 'bold 46px Georgia, "Times New Roman", serif',
     color: '#451a03',
     maxWidth: RIGHT_W,
   });
@@ -325,10 +325,10 @@ export async function generateCertificateCanvas(
   ctx.strokeStyle = 'rgba(146,64,14,0.3)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(RIGHT_X, rY + 54);
-  ctx.lineTo(RIGHT_X + RIGHT_W, rY + 54);
+  ctx.moveTo(RIGHT_X, rY + 62);
+  ctx.lineTo(RIGHT_X + RIGHT_W, rY + 62);
   ctx.stroke();
-  rY += 68;
+  rY += 78;
 
   // Build spec list — mesma ordem do certificado React (sem Modelo e sem Dureza)
   const specs: [string, string][] = [];
@@ -353,9 +353,9 @@ export async function generateCertificateCanvas(
   specs.push(['Bainha', cert.material_bainha || '—']);
 
   // 1-column list
-  const ROW_H = 42;
+  const ROW_H = 50;
   for (let i = 0; i < specs.length; i++) {
-    const sy = rY + i * ROW_H + 32;
+    const sy = rY + i * ROW_H + 36;
     specRow(ctx, specs[i][0], specs[i][1], RIGHT_X, sy, RIGHT_W);
   }
 
@@ -364,22 +364,22 @@ export async function generateCertificateCanvas(
   // Observations
   if (cert.observacoes) {
     ctx.fillStyle = 'rgba(254,243,199,0.7)';
-    roundRect(ctx, RIGHT_X, rY, RIGHT_W, 72, 6);
+    roundRect(ctx, RIGHT_X, rY, RIGHT_W, 80, 6);
     ctx.fill();
     ctx.strokeStyle = 'rgba(146,64,14,0.15)';
     ctx.lineWidth = 1;
-    roundRect(ctx, RIGHT_X, rY, RIGHT_W, 72, 6);
+    roundRect(ctx, RIGHT_X, rY, RIGHT_W, 80, 6);
     ctx.stroke();
-    drawText(ctx, 'Observações: ', RIGHT_X + 12, rY + 30, {
-      font: 'bold 22px Inter, Arial, sans-serif',
+    drawText(ctx, 'Observações: ', RIGHT_X + 14, rY + 34, {
+      font: 'bold 26px Inter, Arial, sans-serif',
       color: '#78350f',
     });
-    drawText(ctx, cert.observacoes, RIGHT_X + 12, rY + 56, {
-      font: '21px Inter, Arial, sans-serif',
+    drawText(ctx, cert.observacoes, RIGHT_X + 14, rY + 62, {
+      font: '25px Inter, Arial, sans-serif',
       color: '#334155',
-      maxWidth: RIGHT_W - 20,
+      maxWidth: RIGHT_W - 24,
     });
-    rY += 82;
+    rY += 92;
   }
 
 
