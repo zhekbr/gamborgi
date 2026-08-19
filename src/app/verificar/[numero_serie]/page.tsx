@@ -176,67 +176,69 @@ export default function VerificationResultPage({ params }: { params: Promise<{ n
               
               <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block text-[10px] uppercase font-bold">Modelo</span>
-                <span className="font-bold text-slate-900">{certificate.modelo || 'Artesanal'}</span>
+                <span className="font-bold text-slate-900">{certificate.modelo || '—'}</span>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block text-[10px] uppercase font-bold">Padrão Damasco</span>
-                <span className="font-bold text-slate-900">{certificate.tipo_aco_damasco}</span>
+                <span className="font-bold text-slate-900">{certificate.tipo_aco_damasco || '—'}</span>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block text-[10px] uppercase font-bold">Tamanho Total</span>
                 <span className="font-bold text-slate-900">
-                  {certificate.tamanho_total_pol || (certificate.comprimento_total_cm ? (certificate.comprimento_total_cm / 2.54).toFixed(1) : '-')}″ ({certificate.comprimento_total_cm || 0} cm)
+                  {certificate.comprimento_total_cm 
+                    ? `${certificate.comprimento_total_cm} cm` 
+                    : (certificate.tamanho_total_pol ? `${certificate.tamanho_total_pol}″` : '—')}
                 </span>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block text-[10px] uppercase font-bold">Tamanho Lâmina</span>
                 <span className="font-bold text-slate-900">
-                  {certificate.tamanho_lamina_pol || (certificate.comprimento_lamina_cm ? (certificate.comprimento_lamina_cm / 2.54).toFixed(1) : '-')}″ ({certificate.comprimento_lamina_cm || 0} cm)
+                  {certificate.comprimento_lamina_cm 
+                    ? `${certificate.comprimento_lamina_cm} cm` 
+                    : (certificate.tamanho_lamina_pol ? `${certificate.tamanho_lamina_pol}″` : '—')}
                 </span>
               </div>
 
-              {certificate.espessura_mm ? (
-                <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-                  <span className="text-slate-500 block text-[10px] uppercase font-bold">Espessura</span>
-                  <span className="font-bold text-slate-900">{certificate.espessura_mm} mm</span>
-                </div>
-              ) : null}
+              <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Espessura</span>
+                <span className="font-bold text-slate-900">{certificate.espessura_mm ? `${certificate.espessura_mm} mm` : '—'}</span>
+              </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block text-[10px] uppercase font-bold">Desbaste</span>
-                <span className="font-bold text-slate-900">{certificate.desbaste || 'Full-Flat'}</span>
+                <span className="font-bold text-slate-900">{certificate.desbaste || '—'}</span>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block text-[10px] uppercase font-bold">Têmpera</span>
-                <span className="font-bold text-slate-900">{certificate.tempera || certificate.tratamento_termico || 'Seletiva'}</span>
+                <span className="font-bold text-slate-900">{certificate.tempera || certificate.tratamento_termico || '—'}</span>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block text-[10px] uppercase font-bold">Construção</span>
-                <span className="font-bold text-slate-900">{certificate.tipo_construcao || 'Full-Tang'}</span>
+                <span className="font-bold text-slate-900">{certificate.tipo_construcao || '—'}</span>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block text-[10px] uppercase font-bold">Acabamento</span>
-                <span className="font-bold text-slate-900">{certificate.acabamento || 'Acetinado'}</span>
+                <span className="font-bold text-slate-900">{certificate.acabamento || '—'}</span>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block text-[10px] uppercase font-bold">Material Cabo</span>
-                <span className="font-bold text-slate-900">{certificate.material_cabo}</span>
+                <span className="font-bold text-slate-900">{certificate.material_cabo || '—'}</span>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="text-slate-500 block text-[10px] uppercase font-bold">Bainha</span>
-                <span className="font-bold text-slate-900">{certificate.material_bainha || 'Couro Bovino'}</span>
+                <span className="font-bold text-slate-900">{certificate.material_bainha || '—'}</span>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-slate-500 block text-[10px] uppercase font-bold">Data de Produção</span>
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Data de Conclusão</span>
                 <span className="font-bold text-slate-900">
                   {new Date(certificate.data_conclusao + 'T00:00:00').toLocaleDateString('pt-BR')}
                 </span>

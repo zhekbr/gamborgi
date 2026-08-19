@@ -281,21 +281,22 @@ export async function generateCertificateCanvas(
   if (cert.foto_url) {
     try {
       const photoImg = await loadImage(cert.foto_url);
-      const boxAR = LEFT_W / PHOTO_H;
+      const PADDING = 10;
+      const innerW = LEFT_W - PADDING * 2;
+      const innerH = PHOTO_H - PADDING * 2;
+      const boxAR = innerW / innerH;
       const imgAR = photoImg.naturalWidth / photoImg.naturalHeight;
       let dw: number, dh: number;
       // meet: mostra a faca inteira sem cortes, centralizada no box
       if (imgAR > boxAR) {
-        // imagem mais larga → ajusta largura, centraliza verticalmente
-        dw = LEFT_W - 8;
+        dw = innerW;
         dh = dw / imgAR;
       } else {
-        // imagem mais alta → ajusta altura, centraliza horizontalmente
-        dh = PHOTO_H - 8;
+        dh = innerH;
         dw = dh * imgAR;
       }
-      const dx = CONTENT_X + (LEFT_W - dw) / 2;
-      const dy = curY + (PHOTO_H - dh) / 2;
+      const dx = CONTENT_X + PADDING + (innerW - dw) / 2;
+      const dy = curY + PADDING + (innerH - dh) / 2;
       ctx.save();
       roundRect(ctx, CONTENT_X, curY, LEFT_W, PHOTO_H, 8);
       ctx.clip();
@@ -315,7 +316,7 @@ export async function generateCertificateCanvas(
   let rY = curY;
 
   // Knife name
-  const knifeTitle = cert.nome_peca + (cert.edicao ? `  — Ed. #${cert.edicao}` : '');
+  const knifeTitle = cert.nome_peca;
   drawText(ctx, knifeTitle, RIGHT_X, rY + 48, {
     font: 'bold 46px Georgia, "Times New Roman", serif',
     color: '#451a03',
@@ -330,21 +331,21 @@ export async function generateCertificateCanvas(
   ctx.stroke();
   rY += 78;
 
-  // Build spec list — mesma ordem do certificado React (sem Modelo e sem Dureza)
+  // Build spec list — mesma ordem do certificado React
   const specs: [string, string][] = [];
   specs.push(['Aço / Padrão', cert.tipo_aco_damasco || '—']);
 
-  const totalStr = cert.tamanho_total_pol
-    ? `${cert.tamanho_total_pol}" (${cert.comprimento_total_cm} cm)`
-    : cert.comprimento_total_cm ? `${cert.comprimento_total_cm} cm` : '—';
+  const totalStr = cert.comprimento_total_cm
+    ? `${cert.comprimento_total_cm} cm`
+    : (cert.tamanho_total_pol ? `${cert.tamanho_total_pol}″` : '—');
   specs.push(['Tamanho Total', totalStr]);
 
-  const lamStr = cert.tamanho_lamina_pol
-    ? `${cert.tamanho_lamina_pol}" (${cert.comprimento_lamina_cm} cm)`
-    : cert.comprimento_lamina_cm ? `${cert.comprimento_lamina_cm} cm` : '—';
+  const lamStr = cert.comprimento_lamina_cm
+    ? `${cert.comprimento_lamina_cm} cm`
+    : (cert.tamanho_lamina_pol ? `${cert.tamanho_lamina_pol}″` : '—');
   specs.push(['Tamanho Lâmina', lamStr]);
 
-  if (cert.espessura_mm) specs.push(['Espessura', `${cert.espessura_mm} mm`]);
+  specs.push(['Espessura', cert.espessura_mm ? `${cert.espessura_mm} mm` : '—']);
   specs.push(['Desbaste', cert.desbaste || '—']);
   specs.push(['Têmpera', cert.tempera || cert.tratamento_termico || '—']);
   specs.push(['Construção', cert.tipo_construcao || '—']);

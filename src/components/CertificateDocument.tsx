@@ -133,26 +133,16 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
             <div className="col-span-5 flex flex-col items-center justify-between h-full">
               {/* Photo Box */}
               <div 
-                className="relative w-full h-full rounded overflow-hidden"
+                className="relative w-full h-full rounded-lg overflow-hidden flex items-center justify-center p-1.5"
                 style={{ backgroundColor: '#f8fafc', border: '2px solid rgba(146, 64, 14, 0.3)' }}
               >
                 {certificate.foto_url ? (
-                  <svg 
-                    className="w-full h-full"
-                    viewBox="0 0 1000 1000"
-                    preserveAspectRatio="xMidYMid slice"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <image
-                      href={certificate.foto_url}
-                      xlinkHref={certificate.foto_url}
-                      x="0"
-                      y="0"
-                      width="1000"
-                      height="1000"
-                      preserveAspectRatio="xMidYMid slice"
-                    />
-                  </svg>
+                  <img
+                    src={certificate.foto_url}
+                    alt={certificate.nome_peca}
+                    className="w-full h-full object-contain rounded"
+                    crossOrigin={certificate.foto_url?.startsWith('http') ? 'anonymous' : undefined}
+                  />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center text-amber-900/40 text-center">
                     <span className="text-xs font-sans italic font-medium">Foto não disponível</span>
@@ -169,14 +159,7 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   style={{ color: '#451a03', borderBottom: '1px solid rgba(146, 64, 14, 0.3)', wordBreak: 'break-word', overflowWrap: 'anywhere' }}
                 >
                   <span className="break-words max-w-full">{certificate.nome_peca}</span>
-                  {certificate.edicao && (
-                    <span className="text-xs font-sans font-normal italic shrink-0" style={{ color: '#92400e' }}>
-                      (Edição: #{certificate.edicao})
-                    </span>
-                  )}
                 </h2>
-
-
 
                 {/* Specs Grid */}
                 <div className="grid grid-cols-1 gap-y-1.5 text-xs font-sans">
@@ -184,80 +167,84 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   {/* Padrão Damasco / Aço */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Aço / Padrão:</span>
-                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.tipo_aco_damasco}>
-                      {certificate.tipo_aco_damasco}
+                    <span className="font-bold text-right" style={{ color: '#0f172a' }} title={certificate.tipo_aco_damasco}>
+                      {certificate.tipo_aco_damasco || '—'}
                     </span>
                   </div>
 
-                  {/* Tamanho Total (Polegadas / cm) */}
+                  {/* Tamanho Total */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Tamanho Total:</span>
-                    <span className="font-bold" style={{ color: '#0f172a' }}>
-                      {certificate.tamanho_total_pol || (certificate.comprimento_total_cm ? (certificate.comprimento_total_cm / 2.54).toFixed(1) : '-')}″ ({certificate.comprimento_total_cm} cm)
+                    <span className="font-bold text-right" style={{ color: '#0f172a' }}>
+                      {certificate.comprimento_total_cm 
+                        ? `${certificate.comprimento_total_cm} cm` 
+                        : (certificate.tamanho_total_pol ? `${certificate.tamanho_total_pol}″` : '—')}
                     </span>
                   </div>
 
-                  {/* Tamanho Lâmina (Polegadas / cm) */}
+                  {/* Tamanho Lâmina */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Tamanho Lâmina:</span>
-                    <span className="font-bold" style={{ color: '#0f172a' }}>
-                      {certificate.tamanho_lamina_pol || (certificate.comprimento_lamina_cm ? (certificate.comprimento_lamina_cm / 2.54).toFixed(1) : '-')}″ ({certificate.comprimento_lamina_cm} cm)
+                    <span className="font-bold text-right" style={{ color: '#0f172a' }}>
+                      {certificate.comprimento_lamina_cm 
+                        ? `${certificate.comprimento_lamina_cm} cm` 
+                        : (certificate.tamanho_lamina_pol ? `${certificate.tamanho_lamina_pol}″` : '—')}
                     </span>
                   </div>
 
                   {/* Espessura */}
-                  {certificate.espessura_mm ? (
-                    <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
-                      <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Espessura:</span>
-                      <span className="font-bold" style={{ color: '#0f172a' }}>{certificate.espessura_mm} mm</span>
-                    </div>
-                  ) : null}
+                  <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
+                    <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Espessura:</span>
+                    <span className="font-bold text-right" style={{ color: '#0f172a' }}>
+                      {certificate.espessura_mm ? `${certificate.espessura_mm} mm` : '—'}
+                    </span>
+                  </div>
 
                   {/* Desbaste */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Desbaste:</span>
-                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.desbaste || 'Custom'}>
-                      {certificate.desbaste || 'Custom'}
+                    <span className="font-bold text-right" style={{ color: '#0f172a' }} title={certificate.desbaste}>
+                      {certificate.desbaste || '—'}
                     </span>
                   </div>
 
                   {/* Têmpera */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Têmpera:</span>
-                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.tempera || certificate.tratamento_termico}>
-                      {certificate.tempera || certificate.tratamento_termico || 'Seletiva'}
+                    <span className="font-bold text-right" style={{ color: '#0f172a' }} title={certificate.tempera || certificate.tratamento_termico}>
+                      {certificate.tempera || certificate.tratamento_termico || '—'}
                     </span>
                   </div>
 
                   {/* Tipo de Construção */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Construção:</span>
-                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.tipo_construcao}>
-                      {certificate.tipo_construcao || 'Full-Tang'}
+                    <span className="font-bold text-right" style={{ color: '#0f172a' }} title={certificate.tipo_construcao}>
+                      {certificate.tipo_construcao || '—'}
                     </span>
                   </div>
 
                   {/* Acabamento */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Acabamento:</span>
-                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.acabamento}>
-                      {certificate.acabamento || 'Acetinado'}
+                    <span className="font-bold text-right" style={{ color: '#0f172a' }} title={certificate.acabamento}>
+                      {certificate.acabamento || '—'}
                     </span>
                   </div>
 
                   {/* Material do Cabo */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Material do Cabo:</span>
-                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.material_cabo}>
-                      {certificate.material_cabo}
+                    <span className="font-bold text-right" style={{ color: '#0f172a' }} title={certificate.material_cabo}>
+                      {certificate.material_cabo || '—'}
                     </span>
                   </div>
 
                   {/* Bainha */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Bainha:</span>
-                    <span className="font-bold" style={{ color: '#0f172a' }} title={certificate.material_bainha}>
-                      {certificate.material_bainha || 'Couro Bovino'}
+                    <span className="font-bold text-right" style={{ color: '#0f172a' }} title={certificate.material_bainha}>
+                      {certificate.material_bainha || '—'}
                     </span>
                   </div>
 

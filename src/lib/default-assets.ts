@@ -114,7 +114,6 @@ export const SAMPLE_DAMASCUS_KNIVES = [
     heat: "Têmpera Seletiva com Revenimento Duplo",
     finish: "Acetinado & Revelado",
     time: "45 dias",
-    edicao: "94821",
     buyer: "Dr. Carlos Eduardo Silveira",
     desc: "Faca de Chef de altíssimo padrão forjada artesanalmente com padrão Feather (Pena) em aços 1095 e 15N20. Ergonomia perfeita com centro de gravidade no gavião.",
     notes: "Acompanha estojo personalizado em madeira nobre e certificado com gravação a laser."
@@ -140,7 +139,6 @@ export const SAMPLE_DAMASCUS_KNIVES = [
     heat: "Têmpera Integral Criogênica",
     finish: "Fosfatozido com Contraste Profundo",
     time: "38 dias",
-    edicao: "739201",
     buyer: "Roberto Fontana",
     desc: "Bowie robusta de caça e coleção com padrão Twist torcido a quente. Guarda dupla ricamente usinada e dorso mosqueado no estilo vine filework.",
     notes: "Peça concebida para uso extremo e exibição."
@@ -166,7 +164,6 @@ export const SAMPLE_DAMASCUS_KNIVES = [
     heat: "Têmpera Seletiva em Óleo Quente",
     finish: "Polido",
     time: "50 dias",
-    edicao: "482019",
     buyer: "Mateus Alcantara",
     desc: "Tradicional faca gaúcha com colarinho integral forjado no próprio bloco de Damasco Mosaico. Geometria de lâmina flat grind impecável.",
     notes: "Inclui bainha picaza artesanal desenvolvida sob medida."

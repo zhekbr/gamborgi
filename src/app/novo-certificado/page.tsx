@@ -55,7 +55,6 @@ export default function NewCertificatePage() {
     tratamento_termico: '',
     acabamento: '',
     data_conclusao: new Date().toISOString().split('T')[0],
-    edicao: generateRandomNumericSerial(),
     foto_url: '',
     observacoes: ''
   });
@@ -219,14 +218,14 @@ export default function NewCertificatePage() {
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
+            <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Nome / Modelo *
               </label>
               <input
                 type="text"
                 required
-                placeholder="Ex: Chef Executive Damasco Feather 10''"
+                placeholder="Ex: Chef Executive Damasco Feather"
                 value={formData.nome_peca}
                 onChange={(e) => setFormData({ ...formData, nome_peca: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-medium"
@@ -243,28 +242,6 @@ export default function NewCertificatePage() {
                 value={formData.comprador || ''}
                 onChange={(e) => setFormData({ ...formData, comprador: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-medium"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-slate-700">
-                  Série / Edição
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setFormData(prev => ({ ...prev, edicao: generateRandomNumericSerial() }))}
-                  className="text-[10px] text-amber-700 hover:text-amber-900 font-bold underline"
-                >
-                  Gerar Novo Nº (5-9 dígitos)
-                </button>
-              </div>
-              <input
-                type="text"
-                placeholder="Ex: 849201"
-                value={formData.edicao || ''}
-                onChange={(e) => setFormData({ ...formData, edicao: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
               />
             </div>
 
@@ -288,61 +265,80 @@ export default function NewCertificatePage() {
               <input
                 type="text"
                 required
-                placeholder="Ex: Twist, Feather, Fire-ball, San Mai..."
+                placeholder="Ex: Damasco padrão W nos aços 1075 e 15n20"
                 value={formData.tipo_aco_damasco}
                 onChange={(e) => setFormData({ ...formData, tipo_aco_damasco: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
               />
             </div>
 
-            {/* Tamanho total (em polegadas) */}
+            {/* Tamanho total */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Tamanho Total (pol ") *
+                Tamanho Total (cm)
               </label>
-              <input
-                type="number"
-                step="0.1"
-                required
-                placeholder="Ex: 14.5"
-                value={formData.tamanho_total_pol || ''}
-                onChange={(e) => handleTotalInchesChange(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-bold text-amber-900"
-              />
-              <span className="text-[10px] text-slate-500 mt-0.5 block">
-                ≈ {formData.comprimento_total_cm || 0} cm
-              </span>
+              <div className="flex gap-2 items-center">
+                <input
+                  type="number"
+                  step="0.1"
+                  placeholder="cm (ex: 33)"
+                  value={formData.comprimento_total_cm || ''}
+                  onChange={(e) => {
+                    const cm = e.target.value ? Number(e.target.value) : undefined;
+                    setFormData(prev => ({
+                      ...prev,
+                      comprimento_total_cm: cm,
+                      tamanho_total_pol: cm ? Number((cm / 2.54).toFixed(1)) : undefined
+                    }));
+                  }}
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-bold text-amber-900"
+                />
+              </div>
+              {formData.tamanho_total_pol ? (
+                <span className="text-[10px] text-slate-400 mt-0.5 block">
+                  ≈ {formData.tamanho_total_pol}″ pol
+                </span>
+              ) : null}
             </div>
 
-            {/* Tamanho lâmina (em polegadas) */}
+            {/* Tamanho lâmina */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Tamanho Lâmina (pol ") *
+                Tamanho Lâmina (cm)
               </label>
-              <input
-                type="number"
-                step="0.1"
-                required
-                placeholder="Ex: 9.5"
-                value={formData.tamanho_lamina_pol || ''}
-                onChange={(e) => handleBladeInchesChange(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-bold text-amber-900"
-              />
-              <span className="text-[10px] text-slate-500 mt-0.5 block">
-                ≈ {formData.comprimento_lamina_cm || 0} cm
-              </span>
+              <div className="flex gap-2 items-center">
+                <input
+                  type="number"
+                  step="0.1"
+                  placeholder="cm (ex: 21.6)"
+                  value={formData.comprimento_lamina_cm || ''}
+                  onChange={(e) => {
+                    const cm = e.target.value ? Number(e.target.value) : undefined;
+                    setFormData(prev => ({
+                      ...prev,
+                      comprimento_lamina_cm: cm,
+                      tamanho_lamina_pol: cm ? Number((cm / 2.54).toFixed(1)) : undefined
+                    }));
+                  }}
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-bold text-amber-900"
+                />
+              </div>
+              {formData.tamanho_lamina_pol ? (
+                <span className="text-[10px] text-slate-400 mt-0.5 block">
+                  ≈ {formData.tamanho_lamina_pol}″ pol
+                </span>
+              ) : null}
             </div>
 
             {/* Espessura (em mm) */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Espessura (mm) *
+                Espessura (mm)
               </label>
               <input
                 type="number"
                 step="0.1"
-                required
-                placeholder="Ex: 4.5"
+                placeholder="Ex: 5"
                 value={formData.espessura_mm || ''}
                 onChange={(e) => setFormData({ ...formData, espessura_mm: e.target.value ? Number(e.target.value) : undefined })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
@@ -352,12 +348,11 @@ export default function NewCertificatePage() {
             {/* Desbaste */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Desbaste *
+                Desbaste
               </label>
               <input
                 type="text"
-                required
-                placeholder="Ex: Hollow, Full-Flat, Scandi, Convex..."
+                placeholder="Ex: Hollow, Full-Flat, Convex..."
                 value={formData.desbaste || ''}
                 onChange={(e) => setFormData({ ...formData, desbaste: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
@@ -367,11 +362,10 @@ export default function NewCertificatePage() {
             {/* Têmpera */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Têmpera *
+                Têmpera
               </label>
               <input
                 type="text"
-                required
                 placeholder="Ex: Integral, Seletiva..."
                 value={formData.tempera || ''}
                 onChange={(e) => setFormData({ ...formData, tempera: e.target.value, tratamento_termico: e.target.value })}
@@ -382,11 +376,10 @@ export default function NewCertificatePage() {
             {/* Tipo de Construção */}
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Construção *
+                Construção
               </label>
               <input
                 type="text"
-                required
                 placeholder="Ex: Full-Tang, Integral Hidden-Tang, Montada..."
                 value={formData.tipo_construcao || ''}
                 onChange={(e) => setFormData({ ...formData, tipo_construcao: e.target.value })}
@@ -397,12 +390,11 @@ export default function NewCertificatePage() {
             {/* Acabamento */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Acabamento *
+                Acabamento
               </label>
               <input
                 type="text"
-                required
-                placeholder="Ex: Polido, Acetinado, Stone-Washed, Bruto de Forja..."
+                placeholder="Ex: Polido com contraste, Acetinado..."
                 value={formData.acabamento || ''}
                 onChange={(e) => setFormData({ ...formData, acabamento: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
@@ -417,7 +409,7 @@ export default function NewCertificatePage() {
               <input
                 type="text"
                 required
-                placeholder="Ex: Jacarandá, Ivorywood, Chifre de Cervo..."
+                placeholder="Ex: Mad Estabilizada, crânio baleia e Mad Imbuia"
                 value={formData.material_cabo}
                 onChange={(e) => setFormData({ ...formData, material_cabo: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
@@ -427,12 +419,11 @@ export default function NewCertificatePage() {
             {/* Bainha */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Bainha *
+                Bainha
               </label>
               <input
                 type="text"
-                required
-                placeholder="Ex: Couro Bovino, Couro de Búfalo, Kydex..."
+                placeholder="Ex: Couro de búfalo, Couro Bovino..."
                 value={formData.material_bainha || ''}
                 onChange={(e) => setFormData({ ...formData, material_bainha: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:border-amber-600 focus:outline-none font-semibold"
