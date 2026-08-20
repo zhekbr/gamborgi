@@ -128,14 +128,7 @@ export default function LoginPage() {
               </button>
             </form>
 
-            {/* Footer note */}
-            <p className="text-center text-[11px] text-slate-300 leading-relaxed">
-              Área restrita ao cuteleiro Marco Gamborgi.<br />
-              A verificação pública de certificados está disponível em{' '}
-              <a href="/verificar" className="text-amber-700 hover:underline font-semibold">
-                /verificar
-              </a>
-            </p>
+
           </div>
         </div>
 
