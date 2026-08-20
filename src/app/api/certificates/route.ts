@@ -1,6 +1,24 @@
 import type { NextRequest } from 'next/server';
 import { getAdminSupabase, requireAuth, unauthorized, badRequest, serverError } from '../_helpers';
 
+// GET /api/certificates — fetch all certificates
+export async function GET() {
+  const admin = getAdminSupabase();
+  if (!admin) return serverError('Supabase não configurado.');
+
+  const { data, error } = await admin
+    .from('certificados')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('[API /certificates GET]', error);
+    return serverError('Falha ao buscar certificados.');
+  }
+
+  return Response.json(data || [], { status: 200 });
+}
+
 // POST /api/certificates — create a new certificate
 export async function POST(request: NextRequest) {
   if (!await requireAuth()) return unauthorized();

@@ -66,45 +66,56 @@ function saveCertificatesToLocalStorage(certs: Certificate[]) {
 
 export async function fetchAllCertificates(): Promise<Certificate[]> {
   const localCerts = getCertificatesFromLocalStorage();
-  // Build a map of local certs by id for fast lookup
   const localById = new Map(localCerts.map(c => [c.id, c]));
 
+  let remoteCerts: Certificate[] | null = null;
+
+  // 1. Try public Supabase client directly
   if (isSupabaseConfigured() && supabase) {
     try {
       const { data, error } = await supabase
         .from('certificados')
         .select('*')
         .order('created_at', { ascending: false });
-        
-      if (!error && data) {
-        const supabaseCerts = data as Certificate[];
-        const supabaseIds = new Set(supabaseCerts.map(c => c.id));
-        const supabaseSerials = new Set(supabaseCerts.map(c => c.numero_serie));
 
-        // Get local-only certs (e.g. offline certs not yet in Supabase)
-        const localOnly = localCerts.filter(c => !supabaseIds.has(c.id) && !supabaseSerials.has(c.numero_serie));
-
-        // Merge: prefer LOCAL data over Supabase when a local version exists.
-        // This ensures that a freshly edited cert (saved locally after a failed
-        // Supabase update) is never silently overwritten by the stale remote copy.
-        const mergedSupabase = supabaseCerts.map(sCert => {
-          const localMatch = localById.get(sCert.id)
-            || localCerts.find(l => l.numero_serie === sCert.numero_serie);
-          if (localMatch) {
-            // Keep remote fields that are not in local (e.g. server-set timestamps)
-            // but always honour local edits for user-facing fields.
-            return { ...sCert, ...localMatch };
-          }
-          return sCert;
-        });
-
-        const combined = [...mergedSupabase, ...localOnly];
-        saveCertificatesToLocalStorage(combined);
-        return combined;
+      if (!error && data && data.length >= 0) {
+        remoteCerts = data as Certificate[];
       }
     } catch (e) {
-      console.warn('Supabase fetch failed, using local storage fallback', e);
+      console.warn('Direct Supabase fetch failed, trying API fallback', e);
     }
+  }
+
+  // 2. Try server-side API endpoint if direct client fetch failed
+  if (remoteCerts === null && typeof window !== 'undefined') {
+    try {
+      const res = await fetch('/api/certificates');
+      if (res.ok) {
+        remoteCerts = await res.json() as Certificate[];
+      }
+    } catch (e) {
+      console.warn('API /api/certificates fetch failed', e);
+    }
+  }
+
+  if (remoteCerts) {
+    const supabaseIds = new Set(remoteCerts.map(c => c.id));
+    const supabaseSerials = new Set(remoteCerts.map(c => c.numero_serie));
+
+    const localOnly = localCerts.filter(c => !supabaseIds.has(c.id) && !supabaseSerials.has(c.numero_serie));
+
+    const mergedSupabase = remoteCerts.map(sCert => {
+      const localMatch = localById.get(sCert.id)
+        || localCerts.find(l => l.numero_serie === sCert.numero_serie);
+      if (localMatch) {
+        return { ...sCert, ...localMatch };
+      }
+      return sCert;
+    });
+
+    const combined = [...mergedSupabase, ...localOnly];
+    saveCertificatesToLocalStorage(combined);
+    return combined;
   }
 
   return localCerts;
