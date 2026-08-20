@@ -66,6 +66,8 @@ function saveCertificatesToLocalStorage(certs: Certificate[]) {
 
 export async function fetchAllCertificates(): Promise<Certificate[]> {
   const localCerts = getCertificatesFromLocalStorage();
+  // Build a map of local certs by id for fast lookup
+  const localById = new Map(localCerts.map(c => [c.id, c]));
 
   if (isSupabaseConfigured() && supabase) {
     try {
@@ -79,14 +81,19 @@ export async function fetchAllCertificates(): Promise<Certificate[]> {
         const supabaseIds = new Set(supabaseCerts.map(c => c.id));
         const supabaseSerials = new Set(supabaseCerts.map(c => c.numero_serie));
 
-        // Get local-only certs (e.g. demo certs or offline certs)
+        // Get local-only certs (e.g. offline certs not yet in Supabase)
         const localOnly = localCerts.filter(c => !supabaseIds.has(c.id) && !supabaseSerials.has(c.numero_serie));
 
-        // Sync statuses between local storage and Supabase
+        // Merge: prefer LOCAL data over Supabase when a local version exists.
+        // This ensures that a freshly edited cert (saved locally after a failed
+        // Supabase update) is never silently overwritten by the stale remote copy.
         const mergedSupabase = supabaseCerts.map(sCert => {
-          const localMatch = localCerts.find(l => l.id === sCert.id || l.numero_serie === sCert.numero_serie);
-          if (localMatch && localMatch.status) {
-            return { ...sCert, status: localMatch.status };
+          const localMatch = localById.get(sCert.id)
+            || localCerts.find(l => l.numero_serie === sCert.numero_serie);
+          if (localMatch) {
+            // Keep remote fields that are not in local (e.g. server-set timestamps)
+            // but always honour local edits for user-facing fields.
+            return { ...sCert, ...localMatch };
           }
           return sCert;
         });
@@ -272,35 +279,39 @@ export async function createCertificate(input: NewCertificateForm): Promise<Cert
 export async function updateCertificate(id: string, input: Partial<NewCertificateForm>): Promise<Certificate | null> {
   const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
-  if (isSupabaseConfigured() && supabase && isValidUuid) {
-    try {
-      const dbPayload = sanitizeCertForSupabase(input);
-      const savedData = await updateCertWithRetry(id, dbPayload);
-      if (savedData) {
-        const local = getCertificatesFromLocalStorage();
-        const updatedLocal = local.map(c => c.id === id ? savedData : c);
-        saveCertificatesToLocalStorage(updatedLocal);
-        return savedData;
-      }
-    } catch (e) {
-      console.warn('Supabase update failed, updating locally', e);
-    }
-  }
-
-  // Update in local storage
+  // Always apply the edit to local storage first so the preview page always
+  // sees the latest data regardless of whether Supabase succeeds or not.
   const certs = getCertificatesFromLocalStorage();
   let updatedCert: Certificate | null = null;
-  const updated = certs.map(c => {
+  const updatedLocal = certs.map(c => {
     if (c.id === id) {
       updatedCert = { ...c, ...input };
       return updatedCert;
     }
     return c;
   });
-  
   if (updatedCert) {
-    saveCertificatesToLocalStorage(updated);
+    saveCertificatesToLocalStorage(updatedLocal);
   }
+
+  // Then attempt to persist to Supabase in the background.
+  if (isSupabaseConfigured() && supabase && isValidUuid) {
+    try {
+      const dbPayload = sanitizeCertForSupabase(input);
+      const savedData = await updateCertWithRetry(id, dbPayload);
+      if (savedData) {
+        // Supabase succeeded — update local cache with the server-confirmed record
+        // but keep any local fields that the server might not know about.
+        const refreshed = getCertificatesFromLocalStorage();
+        const merged = refreshed.map(c => c.id === id ? { ...savedData, ...input } : c);
+        saveCertificatesToLocalStorage(merged);
+        return { ...savedData, ...input } as Certificate;
+      }
+    } catch (e) {
+      console.warn('Supabase update failed, changes saved locally only', e);
+    }
+  }
+
   return updatedCert;
 }
 
