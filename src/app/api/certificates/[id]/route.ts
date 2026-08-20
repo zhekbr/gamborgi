@@ -1,6 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { getAdminSupabase, requireAuth, unauthorized, badRequest, serverError } from '../../_helpers';
 
+export const dynamic = 'force-dynamic';
+
 // PUT /api/certificates/[id] — update an existing certificate
 export async function PUT(
   request: NextRequest,

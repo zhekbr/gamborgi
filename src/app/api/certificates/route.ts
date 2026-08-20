@@ -1,6 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { getAdminSupabase, requireAuth, unauthorized, badRequest, serverError } from '../_helpers';
 
+export const dynamic = 'force-dynamic';
+
 // GET /api/certificates — fetch all certificates
 export async function GET() {
   const admin = getAdminSupabase();
@@ -13,7 +15,7 @@ export async function GET() {
 
   if (error) {
     console.error('[API /certificates GET]', error);
-    return serverError('Falha ao buscar certificados.');
+    return serverError(`Falha ao buscar certificados: ${error.message}`);
   }
 
   return Response.json(data || [], { status: 200 });

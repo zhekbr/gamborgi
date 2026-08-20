@@ -1,6 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { getAdminSupabase, requireAuth, unauthorized, badRequest, serverError } from '../_helpers';
 
+export const dynamic = 'force-dynamic';
+
 // POST /api/brand-settings — upsert brand settings
 export async function POST(request: NextRequest) {
   if (!await requireAuth()) return unauthorized();
