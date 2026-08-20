@@ -1,0 +1,89 @@
+import type { NextRequest } from 'next/server';
+import { getAdminSupabase, requireAuth, unauthorized, badRequest, serverError } from '../../_helpers';
+
+// PUT /api/certificates/[id] — update an existing certificate
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  if (!await requireAuth()) return unauthorized();
+
+  const { id } = await params;
+  if (!id) return badRequest('ID inválido.');
+
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return badRequest('Payload inválido.');
+  }
+
+  const admin = getAdminSupabase();
+  if (!admin) return serverError('Supabase não configurado.');
+
+  // Remove read-only fields
+  const { id: _id, numero_serie, created_at, ...fields } = body as Record<string, unknown>;
+  let currentPayload = { ...fields };
+
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const { data, error } = await admin
+      .from('certificados')
+      .update(currentPayload)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (!error && data) {
+      return Response.json(data, { status: 200 });
+    }
+
+    // Self-healing: remove unknown columns
+    if (error?.code === 'PGRST204') {
+      const match = error.message.match(/Could not find the '([^']+)' column/);
+      if (match?.[1]) {
+        delete currentPayload[match[1]];
+        continue;
+      }
+    }
+
+    console.error('[API /certificates/[id] PUT]', error);
+    return serverError('Falha ao atualizar certificado.');
+  }
+
+  return serverError('Falha ao atualizar certificado após várias tentativas.');
+}
+
+// PATCH /api/certificates/[id] — partial update (e.g. revoke/restore status)
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  if (!await requireAuth()) return unauthorized();
+
+  const { id } = await params;
+  if (!id) return badRequest('ID inválido.');
+
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return badRequest('Payload inválido.');
+  }
+
+  const admin = getAdminSupabase();
+  if (!admin) return serverError('Supabase não configurado.');
+
+  const { data, error } = await admin
+    .from('certificados')
+    .update(body)
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('[API /certificates/[id] PATCH]', error);
+    return serverError('Falha ao atualizar status.');
+  }
+
+  return Response.json(data, { status: 200 });
+}

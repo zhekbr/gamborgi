@@ -1,16 +1,6 @@
 import { Certificate, BrandSettings, NewCertificateForm } from './types';
 import { DEFAULT_LOGO_SVG, DEFAULT_STAMP_SVG, DEFAULT_SIGNATURE_SVG, DEFAULT_WATERMARK_SVG, SAMPLE_DAMASCUS_KNIVES } from './default-assets';
 import { supabase, isSupabaseConfigured } from './supabase';
-import { createClient } from '@supabase/supabase-js';
-
-// Admin client uses SERVICE_ROLE_KEY — only runs server-side (storage.ts is server-only).
-// This bypasses RLS for writes, which are additionally protected by the session cookie.
-function getAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key, { auth: { persistSession: false } });
-}
 
 const CERTIFICATES_STORAGE_KEY = 'gamborgi_certificados_v1';
 const BRAND_SETTINGS_STORAGE_KEY = 'gamborgi_brand_settings_v1';
@@ -183,90 +173,28 @@ function sanitizeCertForSupabase(input: Record<string, any>): Record<string, any
   return payload;
 }
 
-async function insertCertWithRetry(payload: Record<string, any>): Promise<Certificate | null> {
-  const adminClient = getAdminClient();
-  if (!adminClient) return null;
-  let currentPayload = { ...payload };
-  for (let attempt = 0; attempt < 15; attempt++) {
-    const { data, error } = await adminClient
-      .from('certificados')
-      .insert([currentPayload])
-      .select()
-      .single();
-
-    if (!error && data) {
-      return data as Certificate;
-    }
-
-    if (error && error.code === 'PGRST204') {
-      const match = error.message.match(/Could not find the '([^']+)' column/);
-      if (match && match[1]) {
-        console.warn(`[Supabase] Removendo coluna não mapeada '${match[1]}' do payload e tentando novamente...`);
-        delete currentPayload[match[1]];
-        continue;
-      }
-    }
-
-    console.error('[Supabase] Insert error:', error);
-    return null;
-  }
-  return null;
-}
-
-async function updateCertWithRetry(id: string, payload: Record<string, any>): Promise<Certificate | null> {
-  const adminClient = getAdminClient();
-  if (!adminClient) return null;
-  let currentPayload = { ...payload };
-  for (let attempt = 0; attempt < 15; attempt++) {
-    const { data, error } = await adminClient
-      .from('certificados')
-      .update(currentPayload)
-      .eq('id', id)
-      .select()
-      .single();
-
-    if (!error && data) {
-      return data as Certificate;
-    }
-
-    if (error && error.code === 'PGRST204') {
-      const match = error.message.match(/Could not find the '([^']+)' column/);
-      if (match && match[1]) {
-        console.warn(`[Supabase] Removendo coluna não mapeada '${match[1]}' do payload e tentando novamente...`);
-        delete currentPayload[match[1]];
-        continue;
-      }
-    }
-
-    console.error('[Supabase] Update error:', error);
-    return null;
-  }
-  return null;
-}
-
 export async function createCertificate(input: NewCertificateForm): Promise<Certificate> {
-  if (isSupabaseConfigured() && supabase) {
+  // Try the secure server-side API route first (uses service role key)
+  if (isSupabaseConfigured() && typeof window !== 'undefined') {
     try {
-      // Do NOT send numero_serie — the DB generates a guaranteed-unique value
-      // via DEFAULT gerar_numero_serie() + UNIQUE constraint
-      const dbPayload = sanitizeCertForSupabase({
-        ...input,
-        status: 'emitido'
+      const res = await fetch('/api/certificates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sanitizeCertForSupabase({ ...input, status: 'emitido' })),
       });
-
-      const savedData = await insertCertWithRetry(dbPayload);
-      if (savedData) {
+      if (res.ok) {
+        const savedData = await res.json() as Certificate;
         const local = getCertificatesFromLocalStorage();
         saveCertificatesToLocalStorage([savedData, ...local]);
         return savedData;
       }
+      console.warn('[API] POST /api/certificates failed:', res.status, await res.text());
     } catch (e) {
-      console.warn('[Supabase] Insert failed, falling back to local storage:', e);
+      console.warn('[API] POST /api/certificates error:', e);
     }
   }
 
   // Offline fallback: generate a unique serial client-side
-  // Use a high-entropy 9-digit number and verify it doesn't clash with existing local certs
   const existingSerials = new Set(
     getCertificatesFromLocalStorage().map((c) => c.numero_serie)
   );
@@ -292,7 +220,7 @@ export async function updateCertificate(id: string, input: Partial<NewCertificat
   const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
   // Always apply the edit to local storage first so the preview page always
-  // sees the latest data regardless of whether Supabase succeeds or not.
+  // sees the latest data regardless of whether the API call succeeds or not.
   const certs = getCertificatesFromLocalStorage();
   let updatedCert: Certificate | null = null;
   const updatedLocal = certs.map(c => {
@@ -306,21 +234,25 @@ export async function updateCertificate(id: string, input: Partial<NewCertificat
     saveCertificatesToLocalStorage(updatedLocal);
   }
 
-  // Then attempt to persist to Supabase in the background.
-  if (isSupabaseConfigured() && supabase && isValidUuid) {
+  // Then persist to the server via the secure API route (service role key server-side)
+  if (isSupabaseConfigured() && isValidUuid && typeof window !== 'undefined') {
     try {
-      const dbPayload = sanitizeCertForSupabase(input);
-      const savedData = await updateCertWithRetry(id, dbPayload);
-      if (savedData) {
-        // Supabase succeeded — update local cache with the server-confirmed record
-        // but keep any local fields that the server might not know about.
+      const res = await fetch(`/api/certificates/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sanitizeCertForSupabase(input)),
+      });
+      if (res.ok) {
+        const savedData = await res.json() as Certificate;
+        // Supabase succeeded — update local cache with server-confirmed record
         const refreshed = getCertificatesFromLocalStorage();
         const merged = refreshed.map(c => c.id === id ? { ...savedData, ...input } : c);
         saveCertificatesToLocalStorage(merged);
         return { ...savedData, ...input } as Certificate;
       }
+      console.warn('[API] PUT /api/certificates/[id] failed:', res.status, await res.text());
     } catch (e) {
-      console.warn('Supabase update failed, changes saved locally only', e);
+      console.warn('[API] PUT /api/certificates/[id] error:', e);
     }
   }
 
@@ -328,32 +260,29 @@ export async function updateCertificate(id: string, input: Partial<NewCertificat
 }
 
 export async function toggleRevokeCertificate(id: string, targetStatus: 'emitido' | 'revogado'): Promise<boolean> {
-  // 1. Update in local storage
+  // 1. Update in local storage immediately
   const certs = getCertificatesFromLocalStorage();
   const targetCert = certs.find(c => c.id === id);
   const updated = certs.map(c => (c.id === id || (targetCert && c.numero_serie === targetCert.numero_serie)) ? { ...c, status: targetStatus } : c);
   saveCertificatesToLocalStorage(updated);
 
-  // 2. Update in Supabase if configured
-  if (isSupabaseConfigured() && supabase) {
+  // 2. Persist via the secure API route
+  const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  if (isSupabaseConfigured() && typeof window !== 'undefined') {
     try {
-      const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-      if (isValidUuid) {
-        await supabase
-          .from('certificados')
-          .update({ status: targetStatus })
-          .eq('id', id);
-      } else if (targetCert?.numero_serie) {
-        await supabase
-          .from('certificados')
-          .update({ status: targetStatus })
-          .eq('numero_serie', targetCert.numero_serie);
+      const patchId = isValidUuid ? id : targetCert?.id;
+      if (patchId) {
+        await fetch(`/api/certificates/${patchId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: targetStatus }),
+        });
       }
     } catch (e) {
-      console.warn('Supabase revoke failed', e);
+      console.warn('[API] PATCH revoke failed', e);
     }
   }
-  
+
   return true;
 }
 
@@ -428,20 +357,10 @@ export async function saveBrandSettings(settings: BrandSettings): Promise<void> 
     localStorage.setItem(BRAND_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
   }
 
-  if (!isSupabaseConfigured()) return;
+  if (!isSupabaseConfigured() || typeof window === 'undefined') return;
 
-  // 2. Upsert into Supabase using admin (service role) client — writes are restricted to service_role by RLS
-  const adminClient = getAdminClient();
-  if (!adminClient) return;
-
+  // 2. Upsert into Supabase via secure server-side API route
   try {
-    // Find existing row id (read uses the public client — still readable by anon)
-    const { data: existing } = await (supabase ?? adminClient)
-      .from('configuracoes_marca')
-      .select('id')
-      .limit(1)
-      .single();
-
     const basePayload: Record<string, unknown> = {
       nome_cuteleiro: settings.nome_cuteleiro,
       cargo_cuteleiro: settings.cargo_cuteleiro,
@@ -449,7 +368,6 @@ export async function saveBrandSettings(settings: BrandSettings): Promise<void> 
       instagram_contato: settings.instagram_contato,
       opacidade_marca_dagua: settings.opacidade_marca_dagua,
       moldura_style: settings.moldura_style,
-      updated_at: new Date().toISOString(),
     };
 
     // Only persist image fields that are NOT the built-in SVG defaults
@@ -458,27 +376,16 @@ export async function saveBrandSettings(settings: BrandSettings): Promise<void> 
     if (settings.assinatura_url && !settings.assinatura_url.startsWith('<svg')) basePayload.assinatura_url = settings.assinatura_url;
     if (settings.carimbo_url && !settings.carimbo_url.startsWith('<svg')) basePayload.carimbo_url = settings.carimbo_url;
 
-    // Self-healing retry: removes unknown columns on PGRST204
-    let payload = { ...basePayload };
-    for (let attempt = 0; attempt < 15; attempt++) {
-      const result = existing?.id
-        ? await adminClient.from('configuracoes_marca').update(payload).eq('id', existing.id)
-        : await adminClient.from('configuracoes_marca').insert([payload]);
+    const res = await fetch('/api/brand-settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(basePayload),
+    });
 
-      if (!result.error) break;
-
-      if (result.error.code === 'PGRST204') {
-        const match = result.error.message.match(/Could not find the '([^']+)' column/);
-        if (match?.[1]) {
-          console.warn(`[BrandSettings] Removendo coluna ausente '${match[1]}' e tentando novamente`);
-          delete payload[match[1]];
-          continue;
-        }
-      }
-      console.warn('[BrandSettings] Supabase save error:', result.error);
-      break;
+    if (!res.ok) {
+      console.warn('[API] POST /api/brand-settings failed:', res.status, await res.text());
     }
   } catch (e) {
-    console.warn('[BrandSettings] Supabase save failed (local save succeeded):', e);
+    console.warn('[API] POST /api/brand-settings error:', e);
   }
 }
