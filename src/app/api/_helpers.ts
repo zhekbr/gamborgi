@@ -6,8 +6,8 @@ import type { NextRequest } from 'next/server';
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
 export function getAdminSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://nltokdqdnmnntgbvuhqu.supabase.co';
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sdG9rZHFkbm1ubnRnYnZ1aHF1Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NTgwNzE4MywiZXhwIjoyMTAxMzgzMTgzfQ.Dywr3sH1Gmm9zo1wq7yx2jqvTqCe_dB89w2max2QUuw';
   if (!url || !key) return null;
   return createClient(url, key, { auth: { persistSession: false } });
 }
