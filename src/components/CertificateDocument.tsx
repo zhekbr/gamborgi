@@ -19,147 +19,149 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
   const opacity = brandSettings.opacidade_marca_dagua || 0.10;
 
   return (
-    <div className="w-full flex justify-center overflow-x-auto p-2 sm:p-4 print:p-0">
-      {/* A4 Landscape Ratio Container: 297mm x 210mm (aspect-ratio ~ 1.414) */}
-      <div
-        id={id}
-        className="relative font-serif print:shadow-none print:m-0"
-        style={{
-          width: '1000px',
-          height: '707px',
-          minWidth: '1000px',
-          minHeight: '707px',
-          backgroundColor: '#fffdfa',
-          color: '#0f172a',
-          boxSizing: 'border-box',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
-        }}
+    <div
+      id={id}
+      className="relative font-serif print:shadow-none print:m-0 shrink-0 select-none"
+      style={{
+        width: '1000px',
+        height: '707px',
+        minWidth: '1000px',
+        maxWidth: '1000px',
+        minHeight: '707px',
+        maxHeight: '707px',
+        backgroundColor: '#fffdfa',
+        color: '#0f172a',
+        boxSizing: 'border-box',
+        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+        overflow: 'hidden'
+      }}
+    >
+      {/* Outer Frame / Moldura Decorativa */}
+      <div 
+        className="absolute inset-4 pointer-events-none p-1"
+        style={{ border: '2px solid rgba(146, 64, 14, 0.6)' }}
       >
-        {/* Outer Frame / Moldura Decorativa */}
         <div 
-          className="absolute inset-4 pointer-events-none p-1"
-          style={{ border: '2px solid rgba(146, 64, 14, 0.6)' }}
+          className="w-full h-full p-2 relative"
+          style={{ border: '1px solid rgba(180, 83, 9, 0.4)' }}
         >
-          <div 
-            className="w-full h-full p-2 relative"
-            style={{ border: '1px solid rgba(180, 83, 9, 0.4)' }}
-          >
-            {/* Corner Decorative Ornaments */}
-            <div className="absolute -top-1 -left-1 w-6 h-6" style={{ borderTop: '2px solid #92400e', borderLeft: '2px solid #92400e' }} />
-            <div className="absolute -top-1 -right-1 w-6 h-6" style={{ borderTop: '2px solid #92400e', borderRight: '2px solid #92400e' }} />
-            <div className="absolute -bottom-1 -left-1 w-6 h-6" style={{ borderBottom: '2px solid #92400e', borderLeft: '2px solid #92400e' }} />
-            <div className="absolute -bottom-1 -right-1 w-6 h-6" style={{ borderBottom: '2px solid #92400e', borderRight: '2px solid #92400e' }} />
-          </div>
+          {/* Corner Decorative Ornaments */}
+          <div className="absolute -top-1 -left-1 w-6 h-6" style={{ borderTop: '2px solid #92400e', borderLeft: '2px solid #92400e' }} />
+          <div className="absolute -top-1 -right-1 w-6 h-6" style={{ borderTop: '2px solid #92400e', borderRight: '2px solid #92400e' }} />
+          <div className="absolute -bottom-1 -left-1 w-6 h-6" style={{ borderBottom: '2px solid #92400e', borderLeft: '2px solid #92400e' }} />
+          <div className="absolute -bottom-1 -right-1 w-6 h-6" style={{ borderBottom: '2px solid #92400e', borderRight: '2px solid #92400e' }} />
         </div>
+      </div>
 
-        {/* Central Watermark / Marca D'água */}
+      {/* Central Watermark / Marca D'água */}
+      <div 
+        className="absolute inset-0 flex items-center justify-center pointer-events-none z-0 overflow-hidden"
+        style={{ opacity }}
+      >
+        <img
+          src={brandSettings.marca_dagua_url}
+          alt="Marca D'água Marco Gamborgi"
+          className="w-96 h-96 object-contain"
+          crossOrigin={brandSettings.marca_dagua_url?.startsWith('http') ? 'anonymous' : undefined}
+        />
+      </div>
+
+      {/* Inner Content Area */}
+      <div className="relative z-10 h-full flex flex-col justify-between p-10 box-border">
+        
+        {/* HEADER */}
         <div 
-          className="absolute inset-0 flex items-center justify-center pointer-events-none z-0 overflow-hidden"
-          style={{ opacity }}
+          className="flex items-center justify-between pb-3 shrink-0"
+          style={{ borderBottom: '2px solid rgba(146, 64, 14, 0.2)' }}
         >
-          <img
-            src={brandSettings.marca_dagua_url}
-            alt="Marca D'água Marco Gamborgi"
-            className="w-96 h-96 object-contain"
-            crossOrigin={brandSettings.marca_dagua_url?.startsWith('http') ? 'anonymous' : undefined}
-          />
-        </div>
-
-        {/* Inner Content Area */}
-        <div className="relative z-10 h-full flex flex-col justify-between p-10">
-          
-          {/* HEADER */}
-          <div 
-            className="flex items-center justify-between pb-4"
-            style={{ borderBottom: '2px solid rgba(146, 64, 14, 0.2)' }}
-          >
-            <div className="flex items-center gap-4">
-              {brandSettings.logo_url && (
-                <img
-                  src={brandSettings.logo_url}
-                  alt="Logo Marco Gamborgi"
-                  className="h-16 w-auto object-contain"
-                  crossOrigin={brandSettings.logo_url?.startsWith('http') ? 'anonymous' : undefined}
-                />
-              )}
-            </div>
-
-            <div className="text-right">
-              <h1 className="text-4xl font-bold tracking-wide" style={{ color: '#0f172a' }}>
-                CERTIFICADO DE AUTENTICIDADE
-              </h1>
-            </div>
-          </div>
-
-          {/* SERIAL NUMBER & CLIENT BADGE */}
-          <div 
-            className="flex items-center justify-between my-2 px-4 py-2 rounded"
-            style={{ backgroundColor: 'rgba(120, 53, 15, 0.05)', border: '1px solid rgba(146, 64, 14, 0.15)' }}
-          >
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-sans font-bold uppercase tracking-widest" style={{ color: '#78350f' }}>Nº de Série:</span>
-              <span 
-                className="font-mono text-sm font-black tracking-widest px-2 py-0.5 rounded"
-                style={{ color: '#451a03', backgroundColor: 'rgba(253, 230, 138, 0.6)', border: '1px solid rgba(146, 64, 14, 0.3)' }}
-              >
-                {certificate.numero_serie}
-              </span>
-              {certificate.status === 'revogado' && (
-                <span className="font-sans text-[10px] font-bold uppercase px-2 py-0.5 rounded tracking-wider" style={{ backgroundColor: '#dc2626', color: '#ffffff' }}>
-                  CERTIFICADO REVOGADO
-                </span>
-              )}
-            </div>
-
-            {certificate.comprador && (
-              <div className="text-xs font-sans">
-                <span className="font-medium" style={{ color: '#64748b' }}>Proprietário / Cliente: </span>
-                <span className="font-bold" style={{ color: '#0f172a' }}>{certificate.comprador}</span>
-              </div>
+          <div className="flex items-center gap-4">
+            {brandSettings.logo_url && (
+              <img
+                src={brandSettings.logo_url}
+                alt="Logo Marco Gamborgi"
+                className="h-14 w-auto object-contain"
+                crossOrigin={brandSettings.logo_url?.startsWith('http') ? 'anonymous' : undefined}
+              />
             )}
+          </div>
 
-            <div className="text-xs font-sans" style={{ color: '#475569' }}>
-              <span>Data de Conclusão: </span>
-              <span className="font-semibold" style={{ color: '#0f172a' }}>
-                {certificate.data_conclusao ? new Date(certificate.data_conclusao + 'T00:00:00').toLocaleDateString('pt-BR') : '-'}
+          <div className="text-right">
+            <h1 className="text-3xl font-bold tracking-wide" style={{ color: '#0f172a' }}>
+              CERTIFICADO DE AUTENTICIDADE
+            </h1>
+          </div>
+        </div>
+
+        {/* SERIAL NUMBER & CLIENT BADGE */}
+        <div 
+          className="flex items-center justify-between my-1 px-4 py-1.5 rounded shrink-0"
+          style={{ backgroundColor: 'rgba(120, 53, 15, 0.05)', border: '1px solid rgba(146, 64, 14, 0.15)' }}
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-sans font-bold uppercase tracking-widest" style={{ color: '#78350f' }}>Nº de Série:</span>
+            <span 
+              className="font-mono text-sm font-black tracking-widest px-2 py-0.5 rounded"
+              style={{ color: '#451a03', backgroundColor: 'rgba(253, 230, 138, 0.6)', border: '1px solid rgba(146, 64, 14, 0.3)' }}
+            >
+              {certificate.numero_serie}
+            </span>
+            {certificate.status === 'revogado' && (
+              <span className="font-sans text-[10px] font-bold uppercase px-2 py-0.5 rounded tracking-wider" style={{ backgroundColor: '#dc2626', color: '#ffffff' }}>
+                CERTIFICADO REVOGADO
               </span>
+            )}
+          </div>
+
+          {certificate.comprador && (
+            <div className="text-xs font-sans">
+              <span className="font-medium" style={{ color: '#64748b' }}>Proprietário / Cliente: </span>
+              <span className="font-bold" style={{ color: '#0f172a' }}>{certificate.comprador}</span>
+            </div>
+          )}
+
+          <div className="text-xs font-sans" style={{ color: '#475569' }}>
+            <span>Data de Conclusão: </span>
+            <span className="font-semibold" style={{ color: '#0f172a' }}>
+              {certificate.data_conclusao ? new Date(certificate.data_conclusao + 'T00:00:00').toLocaleDateString('pt-BR') : '-'}
+            </span>
+          </div>
+        </div>
+
+        {/* MAIN TWO-COLUMN BODY */}
+        <div className="grid grid-cols-12 gap-6 my-1 items-stretch" style={{ height: '390px' }}>
+          
+          {/* LEFT COLUMN: KNIFE PHOTO */}
+          <div className="col-span-5 h-[390px] flex items-center justify-center">
+            {/* Photo Box */}
+            <div 
+              className="relative w-full h-[390px] rounded-lg overflow-hidden flex items-center justify-center p-2 box-border"
+              style={{ backgroundColor: '#f8fafc', border: '2px solid rgba(146, 64, 14, 0.3)' }}
+            >
+              {certificate.foto_url ? (
+                <img
+                  src={certificate.foto_url}
+                  alt={certificate.nome_peca}
+                  className="w-full h-full object-contain rounded"
+                  style={{ maxHeight: '374px', maxWidth: '100%' }}
+                  crossOrigin={certificate.foto_url?.startsWith('http') ? 'anonymous' : undefined}
+                />
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center text-amber-900/40 text-center">
+                  <span className="text-xs font-sans italic font-medium">Foto não disponível</span>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* MAIN TWO-COLUMN BODY */}
-          <div className="grid grid-cols-12 gap-6 my-2 flex-1 items-start">
-            
-            {/* LEFT COLUMN: KNIFE PHOTO */}
-            <div className="col-span-5 flex flex-col items-center justify-between h-full">
-              {/* Photo Box */}
-              <div 
-                className="relative w-full h-full rounded-lg overflow-hidden flex items-center justify-center p-1.5"
-                style={{ backgroundColor: '#f8fafc', border: '2px solid rgba(146, 64, 14, 0.3)' }}
+          {/* RIGHT COLUMN: TECHNICAL SPECS TABLE */}
+          <div className="col-span-7 h-[390px] flex flex-col justify-between pl-2 min-w-0 overflow-hidden">
+            <div>
+              <h2 
+                className="text-xl font-bold pb-1 mb-2 flex items-baseline gap-2 flex-wrap break-words max-w-full"
+                style={{ color: '#451a03', borderBottom: '1px solid rgba(146, 64, 14, 0.3)', wordBreak: 'break-word', overflowWrap: 'anywhere' }}
               >
-                {certificate.foto_url ? (
-                  <img
-                    src={certificate.foto_url}
-                    alt={certificate.nome_peca}
-                    className="w-full h-full object-contain rounded"
-                    crossOrigin={certificate.foto_url?.startsWith('http') ? 'anonymous' : undefined}
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-amber-900/40 text-center">
-                    <span className="text-xs font-sans italic font-medium">Foto não disponível</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* RIGHT COLUMN: TECHNICAL SPECS TABLE */}
-            <div className="col-span-7 flex flex-col justify-between h-full pl-2 min-w-0 overflow-hidden">
-              <div>
-                <h2 
-                  className="text-xl font-bold pb-1 mb-2 flex items-baseline gap-2 flex-wrap break-words max-w-full"
-                  style={{ color: '#451a03', borderBottom: '1px solid rgba(146, 64, 14, 0.3)', wordBreak: 'break-word', overflowWrap: 'anywhere' }}
-                >
-                  <span className="break-words max-w-full">{certificate.nome_peca}</span>
-                </h2>
+                <span className="break-words max-w-full">{certificate.nome_peca}</span>
+              </h2>
 
                 {/* Specs Grid */}
                 <div className="grid grid-cols-1 gap-y-1.5 text-xs font-sans">
@@ -315,6 +317,5 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
 
         </div>
       </div>
-    </div>
   );
 };
