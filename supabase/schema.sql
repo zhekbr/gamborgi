@@ -2,6 +2,9 @@
 -- SCHEMA BANCO DE DADOS SUPABASE - MARCO GAMBORGI CUTELARIA
 -- Sistema de Certificados de Autenticidade para Facas Damasco
 -- ============================================================
+-- SECURITY HARDENED: RLS policies restrict write access to
+-- service_role only. Public (anon) key gets read-only access.
+-- ============================================================
 
 -- Extensions
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
@@ -39,7 +42,7 @@ BEGIN
     END IF;
   END LOOP;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Table: certificados
 CREATE TABLE IF NOT EXISTS certificados (
@@ -70,7 +73,7 @@ CREATE TABLE IF NOT EXISTS certificados (
   edicao TEXT,
   foto_url TEXT,
   observacoes TEXT,
-  status TEXT DEFAULT 'emitido', -- emitido | revogado
+  status TEXT DEFAULT 'emitido' CHECK (status IN ('emitido', 'revogado')),
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -85,6 +88,8 @@ CREATE TABLE IF NOT EXISTS configuracoes_marca (
   nome_cuteleiro TEXT DEFAULT 'Marco Gamborgi',
   cargo_cuteleiro TEXT DEFAULT 'Mestre Cuteleiro',
   site_contato TEXT DEFAULT 'www.marcogamborgi.com.br',
+  instagram_contato TEXT DEFAULT '@marcogamborgicutelaria',
+  moldura_style TEXT DEFAULT 'classic_gold',
   opacidade_marca_dagua NUMERIC DEFAULT 0.10,
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -94,24 +99,59 @@ INSERT INTO cuteleiros (nome, email, cargo)
 VALUES ('Marco Gamborgi', 'contato@marcogamborgi.com.br', 'Mestre Cuteleiro')
 ON CONFLICT (email) DO NOTHING;
 
--- RLS Security Policies
+-- ============================================================
+-- RLS SECURITY POLICIES (HARDENED)
+-- ============================================================
+-- BEFORE (insecure): INSERT/UPDATE allowed for anon role (public internet)
+-- AFTER  (secure)  : INSERT/UPDATE only for service_role (server-side only)
+--                    SELECT is still public for certificate verification
+-- ============================================================
+
 ALTER TABLE cuteleiros ENABLE ROW LEVEL SECURITY;
 ALTER TABLE certificados ENABLE ROW LEVEL SECURITY;
 ALTER TABLE configuracoes_marca ENABLE ROW LEVEL SECURITY;
 
--- Public Read for Verification
-CREATE POLICY "Leitura pública de certificados para verificação" 
-ON certificados FOR SELECT USING (true);
+-- DROP old insecure policies if they exist
+DROP POLICY IF EXISTS "Permitir inserção de certificados" ON certificados;
+DROP POLICY IF EXISTS "Permitir atualização de certificados" ON certificados;
+DROP POLICY IF EXISTS "Gerenciamento de configurações da marca" ON configuracoes_marca;
+DROP POLICY IF EXISTS "Leitura pública de certificados para verificação" ON certificados;
+DROP POLICY IF EXISTS "Leitura pública de configurações da marca" ON configuracoes_marca;
 
--- Allow Insert & Update for App Operations
-CREATE POLICY "Permitir inserção de certificados" 
-ON certificados FOR INSERT WITH CHECK (true);
+-- ── certificados ────────────────────────────────────────────
 
-CREATE POLICY "Permitir atualização de certificados" 
-ON certificados FOR UPDATE USING (true);
+-- PUBLIC: anyone can read certificates (needed for /verificar public page)
+CREATE POLICY "certificados_select_public"
+ON certificados FOR SELECT
+USING (true);
 
-CREATE POLICY "Leitura pública de configurações da marca" 
-ON configuracoes_marca FOR SELECT USING (true);
+-- ADMIN ONLY: only service_role (server-side) can insert
+CREATE POLICY "certificados_insert_service_only"
+ON certificados FOR INSERT
+TO service_role
+WITH CHECK (true);
 
-CREATE POLICY "Gerenciamento de configurações da marca" 
-ON configuracoes_marca FOR ALL USING (true);
+-- ADMIN ONLY: only service_role can update
+CREATE POLICY "certificados_update_service_only"
+ON certificados FOR UPDATE
+TO service_role
+USING (true);
+
+-- ADMIN ONLY: only service_role can delete (prevent accidental deletes from client)
+CREATE POLICY "certificados_delete_service_only"
+ON certificados FOR DELETE
+TO service_role
+USING (true);
+
+-- ── configuracoes_marca ─────────────────────────────────────
+
+-- PUBLIC: anyone can read brand settings (needed to render certificates)
+CREATE POLICY "config_select_public"
+ON configuracoes_marca FOR SELECT
+USING (true);
+
+-- ADMIN ONLY: only service_role can write brand settings
+CREATE POLICY "config_write_service_only"
+ON configuracoes_marca FOR ALL
+TO service_role
+USING (true);

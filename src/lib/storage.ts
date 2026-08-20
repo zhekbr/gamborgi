@@ -1,6 +1,16 @@
 import { Certificate, BrandSettings, NewCertificateForm } from './types';
 import { DEFAULT_LOGO_SVG, DEFAULT_STAMP_SVG, DEFAULT_SIGNATURE_SVG, DEFAULT_WATERMARK_SVG, SAMPLE_DAMASCUS_KNIVES } from './default-assets';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { createClient } from '@supabase/supabase-js';
+
+// Admin client uses SERVICE_ROLE_KEY — only runs server-side (storage.ts is server-only).
+// This bypasses RLS for writes, which are additionally protected by the session cookie.
+function getAdminClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, { auth: { persistSession: false } });
+}
 
 const CERTIFICATES_STORAGE_KEY = 'gamborgi_certificados_v1';
 const BRAND_SETTINGS_STORAGE_KEY = 'gamborgi_brand_settings_v1';
@@ -174,10 +184,11 @@ function sanitizeCertForSupabase(input: Record<string, any>): Record<string, any
 }
 
 async function insertCertWithRetry(payload: Record<string, any>): Promise<Certificate | null> {
-  if (!supabase) return null;
+  const adminClient = getAdminClient();
+  if (!adminClient) return null;
   let currentPayload = { ...payload };
   for (let attempt = 0; attempt < 15; attempt++) {
-    const { data, error } = await supabase
+    const { data, error } = await adminClient
       .from('certificados')
       .insert([currentPayload])
       .select()
@@ -203,10 +214,11 @@ async function insertCertWithRetry(payload: Record<string, any>): Promise<Certif
 }
 
 async function updateCertWithRetry(id: string, payload: Record<string, any>): Promise<Certificate | null> {
-  if (!supabase) return null;
+  const adminClient = getAdminClient();
+  if (!adminClient) return null;
   let currentPayload = { ...payload };
   for (let attempt = 0; attempt < 15; attempt++) {
-    const { data, error } = await supabase
+    const { data, error } = await adminClient
       .from('certificados')
       .update(currentPayload)
       .eq('id', id)
@@ -416,12 +428,15 @@ export async function saveBrandSettings(settings: BrandSettings): Promise<void> 
     localStorage.setItem(BRAND_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
   }
 
-  if (!isSupabaseConfigured() || !supabase) return;
+  if (!isSupabaseConfigured()) return;
 
-  // 2. Upsert into Supabase (update existing row, or insert if none)
+  // 2. Upsert into Supabase using admin (service role) client — writes are restricted to service_role by RLS
+  const adminClient = getAdminClient();
+  if (!adminClient) return;
+
   try {
-    // Find existing row id
-    const { data: existing } = await supabase
+    // Find existing row id (read uses the public client — still readable by anon)
+    const { data: existing } = await (supabase ?? adminClient)
       .from('configuracoes_marca')
       .select('id')
       .limit(1)
@@ -447,8 +462,8 @@ export async function saveBrandSettings(settings: BrandSettings): Promise<void> 
     let payload = { ...basePayload };
     for (let attempt = 0; attempt < 15; attempt++) {
       const result = existing?.id
-        ? await supabase.from('configuracoes_marca').update(payload).eq('id', existing.id)
-        : await supabase.from('configuracoes_marca').insert([payload]);
+        ? await adminClient.from('configuracoes_marca').update(payload).eq('id', existing.id)
+        : await adminClient.from('configuracoes_marca').insert([payload]);
 
       if (!result.error) break;
 

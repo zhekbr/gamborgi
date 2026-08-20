@@ -1,7 +1,11 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 
-const SECRET = process.env.SESSION_SECRET || 'fallback-dev-secret-change-in-prod';
+// SESSION_SECRET must be set via environment variable — never use a hardcoded fallback.
+const SECRET = process.env.SESSION_SECRET;
+if (!SECRET) {
+  throw new Error('[session] SESSION_SECRET environment variable is not set. Set it to a random 32+ byte hex string.');
+}
 const COOKIE_NAME = 'mgcert_session';
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
@@ -42,7 +46,7 @@ async function hmacVerify(data: string, sig: string, secret: string): Promise<bo
 export async function encrypt(payload: Record<string, unknown>): Promise<string> {
   const header = base64urlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
   const body = base64urlEncode(JSON.stringify(payload));
-  const sig = await hmacSign(`${header}.${body}`, SECRET);
+  const sig = await hmacSign(`${header}.${body}`, SECRET!);
   return `${header}.${body}.${sig}`;
 }
 
@@ -51,7 +55,7 @@ export async function decrypt(token: string | undefined): Promise<Record<string,
   const parts = token.split('.');
   if (parts.length !== 3) return null;
   const [header, body, sig] = parts;
-  const valid = await hmacVerify(`${header}.${body}`, sig, SECRET);
+  const valid = await hmacVerify(`${header}.${body}`, sig, SECRET!);
   if (!valid) return null;
   try {
     const payload = JSON.parse(base64urlDecode(body)) as Record<string, unknown>;

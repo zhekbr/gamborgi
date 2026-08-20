@@ -23,7 +23,9 @@ export async function proxy(req: NextRequest) {
   // If trying to access an admin route without authentication → redirect to /login
   if (isAdminRoute && !isAuth) {
     const loginUrl = new URL('/login', req.nextUrl);
-    loginUrl.searchParams.set('from', pathname);
+    // Validate `from` to prevent open redirect: only relative paths starting with `/`
+    const safePath = /^\/[a-zA-Z0-9\-_\/]*$/.test(pathname) ? pathname : '/';
+    loginUrl.searchParams.set('from', safePath);
     return NextResponse.redirect(loginUrl);
   }
 
