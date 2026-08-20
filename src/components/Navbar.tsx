@@ -3,7 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { PlusCircle, History, Settings, ShieldCheck, Home, Flame } from 'lucide-react';
+import { PlusCircle, History, Settings, ShieldCheck, Home, Flame, LogOut } from 'lucide-react';
+import { logoutAction } from '@/app/actions/auth';
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
@@ -79,6 +80,18 @@ export const Navbar: React.FC = () => {
                 </Link>
               );
             })}
+
+            {/* Logout button */}
+            <form action={logoutAction}>
+              <button
+                type="submit"
+                title="Sair do painel"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-red-700 hover:bg-red-50/80 transition-all duration-300 ml-1 border border-transparent hover:border-red-200"
+              >
+                <LogOut className="w-4 h-4" />
+                <span className="hidden lg:inline">Sair</span>
+              </button>
+            </form>
           </nav>
         </div>
       </header>
@@ -111,6 +124,19 @@ export const Navbar: React.FC = () => {
             </Link>
           );
         })}
+
+        {/* Mobile logout */}
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            className="flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl text-[10px] font-bold tracking-wider uppercase transition-all text-slate-500 hover:text-red-700"
+          >
+            <div className="p-2 rounded-xl">
+              <LogOut className="w-4.5 h-4.5" />
+            </div>
+            <span>Sair</span>
+          </button>
+        </form>
       </nav>
     </>
   );
