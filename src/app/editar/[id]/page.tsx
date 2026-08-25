@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, useRef, use } from 'react';
 import { useRouter } from 'next/navigation';
-import { Camera, Upload, ArrowLeft, Save, Layers } from 'lucide-react';
-import { fetchCertificateById, updateCertificate, generateRandomNumericSerial } from '@/lib/storage';
+import { Camera, Upload, ArrowLeft, Save, Layers, Trash2 } from 'lucide-react';
+import { fetchCertificateById, updateCertificate, deleteCertificate, generateRandomNumericSerial } from '@/lib/storage';
 import { 
   Certificate, 
   NewCertificateForm,
@@ -158,6 +158,16 @@ export default function EditCertificatePage({ params }: { params: Promise<{ id: 
     }
   };
 
+  const handleDelete = async () => {
+    if (!certificate) return;
+    const confirmed = window.confirm(
+      `Tem certeza que deseja excluir permanentemente o certificado da peça "${certificate.nome_peca}" (Série: ${certificate.numero_serie})?\n\nEsta ação não poderá ser desfeita.`
+    );
+    if (!confirmed) return;
+    await deleteCertificate(certificate.id, certificate.numero_serie);
+    router.push('/historico');
+  };
+
   if (loading) {
     return (
       <div className="py-24 text-center text-slate-500 space-y-4 glass-panel bg-white rounded-3xl max-w-lg mx-auto my-12">
@@ -199,6 +209,16 @@ export default function EditCertificatePage({ params }: { params: Promise<{ id: 
             </h1>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={handleDelete}
+          className="px-3.5 py-2 bg-white hover:bg-red-50 text-slate-600 hover:text-red-600 border border-slate-300 hover:border-red-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+          title="Excluir Certificado"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Excluir</span>
+        </button>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">

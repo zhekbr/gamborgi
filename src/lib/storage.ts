@@ -316,6 +316,31 @@ export async function updateCertificate(id: string, input: Partial<NewCertificat
   return updatedCert;
 }
 
+export async function deleteCertificate(id: string, serial?: string): Promise<boolean> {
+  // 1. Remove from localStorage immediately
+  const certs = getCertificatesFromLocalStorage();
+  const updated = certs.filter(c => c.id !== id && (!serial || c.numero_serie !== serial));
+  saveCertificatesToLocalStorage(updated);
+
+  // 2. Persist deletion via secure server API
+  if (isSupabaseConfigured() && typeof window !== 'undefined') {
+    try {
+      const res = await fetch(`/api/certificates/${id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok && serial) {
+        await fetch(`/api/certificates/${serial}`, {
+          method: 'DELETE',
+        });
+      }
+    } catch (e) {
+      console.warn('[API] DELETE error:', e);
+    }
+  }
+
+  return true;
+}
+
 export async function toggleRevokeCertificate(id: string, targetStatus: 'emitido' | 'revogado'): Promise<boolean> {
   // 1. Update in local storage immediately
   const certs = getCertificatesFromLocalStorage();

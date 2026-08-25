@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Search, Eye, Download, ShieldAlert, Share2, PlusCircle, RefreshCw, FileText, Pencil, RotateCcw } from 'lucide-react';
-import { fetchAllCertificates, toggleRevokeCertificate, fetchBrandSettings } from '@/lib/storage';
+import { Search, Eye, Download, Trash2, Share2, PlusCircle, RefreshCw, FileText, Pencil } from 'lucide-react';
+import { fetchAllCertificates, deleteCertificate, fetchBrandSettings } from '@/lib/storage';
 import { Certificate, BrandSettings } from '@/lib/types';
 import { CertificateDocument } from '@/components/CertificateDocument';
 import { exportCertificateToPdf } from '@/lib/pdf-generator';
@@ -26,7 +26,6 @@ export default function HistoryPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPattern, setSelectedPattern] = useState('Todos');
-  const [selectedStatus, setSelectedStatus] = useState<'todos' | 'emitido' | 'revogado'>('todos');
 
   const [activePdfCert, setActivePdfCert] = useState<Certificate | null>(null);
 
@@ -43,15 +42,17 @@ export default function HistoryPage() {
     setLoading(false);
   }
 
-  const handleToggleRevoke = async (id: string, serial: string, currentStatus: string) => {
-    const isRevoked = currentStatus === 'revogado';
-    const nextStatus = isRevoked ? 'emitido' : 'revogado';
-    
-    // Instant optimistic update
-    setCertificates(prev => prev.map(c => (c.id === id || c.numero_serie === serial) ? { ...c, status: nextStatus } : c));
-    
-    // Persist changes
-    await toggleRevokeCertificate(id, nextStatus);
+  const handleDeleteCertificate = async (id: string, serial: string, nomePeca: string) => {
+    const confirmed = window.confirm(
+      `Tem certeza que deseja excluir permanentemente o certificado da peça "${nomePeca}" (Série: ${serial})?\n\nEsta ação não poderá ser desfeita.`
+    );
+    if (!confirmed) return;
+
+    // Optimistic removal from state
+    setCertificates(prev => prev.filter(c => c.id !== id && c.numero_serie !== serial));
+
+    // Delete in background and backend
+    await deleteCertificate(id, serial);
   };
 
   const handleDownloadPdf = (cert: Certificate) => {
@@ -78,9 +79,8 @@ export default function HistoryPage() {
     );
 
     const matchesPattern = selectedPattern === 'Todos' || cert.tipo_aco_damasco === selectedPattern;
-    const matchesStatus = selectedStatus === 'todos' || cert.status === selectedStatus;
 
-    return matchesQuery && matchesPattern && matchesStatus;
+    return matchesQuery && matchesPattern;
   });
 
   return (
@@ -118,7 +118,7 @@ export default function HistoryPage() {
       <div className="glass-panel bg-white rounded-2xl p-4 space-y-3 shadow-sm border border-slate-200">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           
-          <div className="md:col-span-6 relative">
+          <div className="md:col-span-8 relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
@@ -129,7 +129,7 @@ export default function HistoryPage() {
             />
           </div>
 
-          <div className="md:col-span-3">
+          <div className="md:col-span-4">
             <select
               value={selectedPattern}
               onChange={(e) => setSelectedPattern(e.target.value)}
@@ -140,18 +140,6 @@ export default function HistoryPage() {
                   Padrão: {pattern}
                 </option>
               ))}
-            </select>
-          </div>
-
-          <div className="md:col-span-3">
-            <select
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value as any)}
-              className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs font-semibold focus:border-amber-600 focus:outline-none"
-            >
-              <option value="todos">Status: Todos</option>
-              <option value="emitido">Emitidos</option>
-              <option value="revogado">Revogados</option>
             </select>
           </div>
 
@@ -276,15 +264,11 @@ export default function HistoryPage() {
                           </button>
 
                           <button
-                            onClick={() => handleToggleRevoke(cert.id, cert.numero_serie, cert.status)}
-                            className={`p-1.5 rounded-lg border transition-colors ${
-                              isRevoked 
-                                ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200' 
-                                : 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
-                            }`}
-                            title={isRevoked ? 'Reativar Certificado' : 'Revogar Certificado'}
+                            onClick={() => handleDeleteCertificate(cert.id, cert.numero_serie, cert.nome_peca)}
+                            className="p-1.5 bg-white hover:bg-red-50 text-slate-400 hover:text-red-600 rounded-lg border border-slate-200 hover:border-red-200 transition-colors"
+                            title="Excluir Certificado"
                           >
-                            {isRevoked ? <RotateCcw className="w-3.5 h-3.5" /> : <ShieldAlert className="w-3.5 h-3.5" />}
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>

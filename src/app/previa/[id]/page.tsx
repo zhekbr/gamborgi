@@ -2,14 +2,16 @@
 
 import React, { useEffect, useState, use } from 'react';
 import Link from 'next/link';
-import { ImageDown, FileDown, ArrowLeft, Share2, Check, Pencil, AlertTriangle, PlusCircle } from 'lucide-react';
-import { fetchCertificateById, fetchBrandSettingsAsync } from '@/lib/storage';
+import { useRouter } from 'next/navigation';
+import { ImageDown, FileDown, ArrowLeft, Share2, Check, Pencil, AlertTriangle, PlusCircle, Trash2 } from 'lucide-react';
+import { fetchCertificateById, fetchBrandSettingsAsync, deleteCertificate } from '@/lib/storage';
 import { Certificate, BrandSettings } from '@/lib/types';
 import { ResponsiveCertificateViewer } from '@/components/ResponsiveCertificateViewer';
 import { downloadCertificateAsPDF, downloadCertificateAsPNG } from '@/lib/certificate-canvas';
 
 export default function CertificatePreviewPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
+  const router = useRouter();
   const [certificate, setCertificate] = useState<Certificate | null>(null);
   const [brandSettings, setBrandSettings] = useState<BrandSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -39,6 +41,16 @@ export default function CertificatePreviewPage({ params }: { params: Promise<{ i
     if (!certificate) return '';
     const base = typeof window !== 'undefined' ? window.location.origin : 'https://gamborgi-tau.vercel.app';
     return `${base}/verificar/${certificate.numero_serie}`;
+  };
+
+  const handleDelete = async () => {
+    if (!certificate) return;
+    const confirmed = window.confirm(
+      `Tem certeza que deseja excluir permanentemente o certificado da peça "${certificate.nome_peca}" (Série: ${certificate.numero_serie})?\n\nEsta ação não poderá ser desfeita.`
+    );
+    if (!confirmed) return;
+    await deleteCertificate(certificate.id, certificate.numero_serie);
+    router.push('/historico');
   };
 
   const handleDownloadPdf = async () => {
@@ -158,6 +170,16 @@ export default function CertificatePreviewPage({ params }: { params: Promise<{ i
             <Pencil className="w-3.5 h-3.5 text-amber-700" />
             <span>Editar</span>
           </Link>
+
+          {/* Excluir Certificado */}
+          <button
+            onClick={handleDelete}
+            className="px-3 py-2 bg-white hover:bg-red-50 text-slate-500 hover:text-red-600 border border-slate-300 hover:border-red-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+            title="Excluir Certificado"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Excluir</span>
+          </button>
 
           {/* Download PNG (image) */}
           <button

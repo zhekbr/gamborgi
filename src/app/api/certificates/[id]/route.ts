@@ -89,3 +89,36 @@ export async function PATCH(
 
   return Response.json(data, { status: 200 });
 }
+
+// DELETE /api/certificates/[id] — delete a certificate
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  if (!await requireAuth()) return unauthorized();
+
+  const { id } = await params;
+  if (!id) return badRequest('ID inválido.');
+
+  const admin = getAdminSupabase();
+  if (!admin) return serverError('Supabase não configurado.');
+
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+  let query = admin.from('certificados').delete();
+  if (isUuid) {
+    query = query.eq('id', id);
+  } else {
+    query = query.eq('numero_serie', id);
+  }
+
+  const { error } = await query;
+
+  if (error) {
+    console.error('[API /certificates/[id] DELETE]', error);
+    return serverError('Falha ao excluir certificado.');
+  }
+
+  return Response.json({ success: true }, { status: 200 });
+}
+
