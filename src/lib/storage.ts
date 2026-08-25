@@ -61,7 +61,11 @@ function getCertificatesFromLocalStorage(): Certificate[] {
 
 function saveCertificatesToLocalStorage(certs: Certificate[]) {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(CERTIFICATES_STORAGE_KEY, JSON.stringify(certs));
+  try {
+    localStorage.setItem(CERTIFICATES_STORAGE_KEY, JSON.stringify(certs));
+  } catch (err) {
+    console.warn('Could not save to localStorage (likely quota exceeded):', err);
+  }
 }
 
 export async function fetchAllCertificates(): Promise<Certificate[]> {
@@ -122,14 +126,56 @@ export async function fetchAllCertificates(): Promise<Certificate[]> {
 }
 
 export async function fetchCertificateById(id: string): Promise<Certificate | null> {
+  if (!id) return null;
+
+  // 1. Direct Supabase query (fastest & most reliable)
+  if (isSupabaseConfigured() && supabase) {
+    try {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      let query = supabase.from('certificados').select('*');
+      if (isUuid) {
+        query = query.eq('id', id);
+      } else {
+        query = query.or(`id.eq.${id},numero_serie.eq.${id}`);
+      }
+      const { data, error } = await query.maybeSingle();
+      if (!error && data) {
+        return data as Certificate;
+      }
+    } catch (e) {
+      console.warn('Direct Supabase fetch by ID failed:', e);
+    }
+  }
+
+  // 2. Fallback to full list search
   const certs = await fetchAllCertificates();
-  return certs.find(c => c.id === id) || null;
+  return certs.find(c => c.id === id || c.numero_serie === id) || null;
 }
 
 export async function fetchCertificateBySerial(serial: string): Promise<Certificate | null> {
-  const normalizedSerial = serial.trim().toUpperCase();
+  if (!serial) return null;
+  const normalizedSerial = serial.trim();
+
+  // 1. Direct Supabase query
+  if (isSupabaseConfigured() && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('certificados')
+        .select('*')
+        .eq('numero_serie', normalizedSerial)
+        .maybeSingle();
+
+      if (!error && data) {
+        return data as Certificate;
+      }
+    } catch (e) {
+      console.warn('Direct Supabase fetch by serial failed:', e);
+    }
+  }
+
+  // 2. Fallback to full list search
   const certs = await fetchAllCertificates();
-  return certs.find(c => c.numero_serie.toUpperCase() === normalizedSerial) || null;
+  return certs.find(c => c.numero_serie.toUpperCase() === normalizedSerial.toUpperCase()) || null;
 }
 
 function parseNumber(val: any): number | null {

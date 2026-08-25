@@ -6,7 +6,7 @@ const ADMIN_ROUTES = ['/', '/novo-certificado', '/historico', '/configuracoes', 
 // Routes freely accessible without login
 const PUBLIC_ROUTES = ['/login', '/verificar'];
 
-export async function proxy(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Determine if the current path is an admin route
@@ -40,7 +40,7 @@ export async function proxy(req: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Run proxy on all paths except:
+     * Run middleware on all paths except:
      * - _next/static (static files)
      * - _next/image (image optimization)
      * - favicon.ico, sitemap.xml, robots.txt

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, use } from 'react';
 import Link from 'next/link';
-import { ImageDown, FileDown, ArrowLeft, Share2, Check, Pencil } from 'lucide-react';
+import { ImageDown, FileDown, ArrowLeft, Share2, Check, Pencil, AlertTriangle, PlusCircle } from 'lucide-react';
 import { fetchCertificateById, fetchBrandSettingsAsync } from '@/lib/storage';
 import { Certificate, BrandSettings } from '@/lib/types';
 import { ResponsiveCertificateViewer } from '@/components/ResponsiveCertificateViewer';
@@ -12,15 +12,25 @@ export default function CertificatePreviewPage({ params }: { params: Promise<{ i
   const resolvedParams = use(params);
   const [certificate, setCertificate] = useState<Certificate | null>(null);
   const [brandSettings, setBrandSettings] = useState<BrandSettings | null>(null);
+  const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState<null | 'pdf' | 'png'>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
     async function loadData() {
-      const cert = await fetchCertificateById(resolvedParams.id);
-      const settings = await fetchBrandSettingsAsync();
-      setCertificate(cert);
-      setBrandSettings(settings);
+      setLoading(true);
+      try {
+        const [cert, settings] = await Promise.all([
+          fetchCertificateById(resolvedParams.id),
+          fetchBrandSettingsAsync()
+        ]);
+        setCertificate(cert);
+        setBrandSettings(settings);
+      } catch (err) {
+        console.error('Error loading certificate preview:', err);
+      } finally {
+        setLoading(false);
+      }
     }
     loadData();
   }, [resolvedParams.id]);
@@ -64,11 +74,46 @@ export default function CertificatePreviewPage({ params }: { params: Promise<{ i
     setTimeout(() => setCopiedLink(false), 2500);
   };
 
+  if (loading) {
+    return (
+      <div className="py-24 text-center text-slate-500 space-y-4 glass-panel bg-white rounded-3xl max-w-lg mx-auto my-12 shadow-sm border border-slate-200">
+        <div className="w-8 h-8 border-2 border-amber-600 border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-xs font-semibold">Carregando certificado...</p>
+      </div>
+    );
+  }
+
   if (!certificate || !brandSettings) {
     return (
-      <div className="py-24 text-center text-slate-500 space-y-4 glass-panel bg-white rounded-3xl max-w-lg mx-auto my-12">
-        <div className="w-8 h-8 border-2 border-amber-600 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-xs font-semibold">Carregando...</p>
+      <div className="max-w-md mx-auto my-16 p-8 text-center space-y-6 glass-panel bg-white rounded-3xl border border-slate-200 shadow-sm">
+        <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-600/30 flex items-center justify-center text-amber-800">
+          <AlertTriangle className="w-8 h-8" />
+        </div>
+
+        <div className="space-y-1">
+          <h1 className="text-xl font-serif font-black text-slate-900">
+            Certificado Não Encontrado
+          </h1>
+          <p className="text-slate-500 text-xs">
+            O certificado solicitado não foi localizado no banco de dados.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <Link
+            href="/historico"
+            className="w-full sm:w-auto px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl shadow-sm transition-all"
+          >
+            Ver Histórico
+          </Link>
+          <Link
+            href="/novo-certificado"
+            className="w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-amber-600 to-yellow-500 text-slate-950 font-black text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>Emitir Novo</span>
+          </Link>
+        </div>
       </div>
     );
   }
