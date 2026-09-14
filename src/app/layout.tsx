@@ -15,7 +15,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
-      <body className="bg-steel-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-gold-500 selection:text-slate-950 pb-20 md:pb-0" suppressHydrationWarning>
+      <body className="bg-steel-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-gold-500 selection:text-slate-950 pb-28 md:pb-0" suppressHydrationWarning>
         <Navbar />
         <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           {children}

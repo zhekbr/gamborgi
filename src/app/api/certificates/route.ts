@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { getAdminSupabase, requireAuth, unauthorized, badRequest, serverError } from '../_helpers';
+import { hydrateCertificate } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +19,8 @@ export async function GET() {
     return serverError(`Falha ao buscar certificados: ${error.message}`);
   }
 
-  return Response.json(data || [], { status: 200 });
+  const hydrated = (data || []).map(hydrateCertificate);
+  return Response.json(hydrated, { status: 200 });
 }
 
 // POST /api/certificates — create a new certificate
@@ -48,7 +50,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (!error && data) {
-      return Response.json(data, { status: 201 });
+      return Response.json(hydrateCertificate({ ...payload, ...data }), { status: 201 });
     }
 
     // Self-healing: remove unknown columns
@@ -66,3 +68,4 @@ export async function POST(request: NextRequest) {
 
   return serverError('Falha ao criar certificado após várias tentativas.');
 }
+

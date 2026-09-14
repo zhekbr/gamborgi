@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { getAdminSupabase, requireAuth, unauthorized, badRequest, serverError } from '../../_helpers';
+import { hydrateCertificate } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,7 +37,7 @@ export async function PUT(
       .single();
 
     if (!error && data) {
-      return Response.json(data, { status: 200 });
+      return Response.json(hydrateCertificate({ ...fields, ...data }), { status: 200 });
     }
 
     // Self-healing: remove unknown columns
@@ -87,7 +88,7 @@ export async function PATCH(
     return serverError('Falha ao atualizar status.');
   }
 
-  return Response.json(data, { status: 200 });
+  return Response.json(hydrateCertificate(data), { status: 200 });
 }
 
 // DELETE /api/certificates/[id] — delete a certificate

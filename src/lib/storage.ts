@@ -52,7 +52,7 @@ function getCertificatesFromLocalStorage(): Certificate[] {
     if (cleanCerts.length !== certs.length) {
       localStorage.setItem(CERTIFICATES_STORAGE_KEY, JSON.stringify(cleanCerts));
     }
-    return cleanCerts;
+    return cleanCerts.map(hydrateCertificate);
   } catch (err) {
     console.error('Error reading certificates from localStorage:', err);
     return [];
@@ -68,37 +68,70 @@ function saveCertificatesToLocalStorage(certs: Certificate[]) {
   }
 }
 
+function cleanMergeCert(base: Certificate, override: Partial<Certificate>): Certificate {
+  const result = { ...base };
+  for (const key of Object.keys(override) as (keyof Certificate)[]) {
+    const val = override[key];
+    if (val !== undefined && val !== null && val !== '') {
+      (result as any)[key] = val;
+    }
+  }
+  return hydrateCertificate(result);
+}
+
+// Timeout helper for resilient Supabase / network calls
+function withTimeout<T>(promiseLike: Promise<T> | PromiseLike<T>, ms: number = 7000): Promise<T> {
+  let timeoutId: any;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => reject(new Error(`Timeout de conexão (${ms}ms)`)), ms);
+  });
+  return Promise.race([
+    Promise.resolve(promiseLike).then((res) => {
+      clearTimeout(timeoutId);
+      return res;
+    }),
+    timeoutPromise
+  ]);
+}
+
 export async function fetchAllCertificates(): Promise<Certificate[]> {
   const localCerts = getCertificatesFromLocalStorage();
   const localById = new Map(localCerts.map(c => [c.id, c]));
 
   let remoteCerts: Certificate[] | null = null;
 
-  // 1. Try public Supabase client directly
+  // 1. Try public Supabase client directly with 7s timeout
   if (isSupabaseConfigured() && supabase) {
     try {
-      const { data, error } = await supabase
-        .from('certificados')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const { data, error } = await withTimeout(
+        supabase
+          .from('certificados')
+          .select('*')
+          .order('created_at', { ascending: false }),
+        7000
+      );
 
       if (!error && data && data.length >= 0) {
-        remoteCerts = data as Certificate[];
+        remoteCerts = data.map(hydrateCertificate) as Certificate[];
       }
     } catch (e) {
-      console.warn('Direct Supabase fetch failed, trying API fallback', e);
+      console.warn('Direct Supabase fetch failed or timed out, trying API fallback', e);
     }
   }
 
-  // 2. Try server-side API endpoint if direct client fetch failed
+  // 2. Try server-side API endpoint if direct client fetch failed with 7s timeout
   if (remoteCerts === null && typeof window !== 'undefined') {
     try {
-      const res = await fetch('/api/certificates');
+      const controller = new AbortController();
+      const tId = setTimeout(() => controller.abort(), 7000);
+      const res = await fetch('/api/certificates', { signal: controller.signal });
+      clearTimeout(tId);
       if (res.ok) {
-        remoteCerts = await res.json() as Certificate[];
+        const raw = await res.json() as Certificate[];
+        remoteCerts = raw.map(hydrateCertificate);
       }
     } catch (e) {
-      console.warn('API /api/certificates fetch failed', e);
+      console.warn('API /api/certificates fetch failed or timed out', e);
     }
   }
 
@@ -112,9 +145,9 @@ export async function fetchAllCertificates(): Promise<Certificate[]> {
       const localMatch = localById.get(sCert.id)
         || localCerts.find(l => l.numero_serie === sCert.numero_serie);
       if (localMatch) {
-        return { ...sCert, ...localMatch };
+        return cleanMergeCert(sCert, localMatch);
       }
-      return sCert;
+      return hydrateCertificate(sCert);
     });
 
     const combined = [...mergedSupabase, ...localOnly];
@@ -128,7 +161,7 @@ export async function fetchAllCertificates(): Promise<Certificate[]> {
 export async function fetchCertificateById(id: string): Promise<Certificate | null> {
   if (!id) return null;
 
-  // 1. Direct Supabase query (fastest & most reliable)
+  // 1. Direct Supabase query with 6s timeout
   if (isSupabaseConfigured() && supabase) {
     try {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -138,44 +171,154 @@ export async function fetchCertificateById(id: string): Promise<Certificate | nu
       } else {
         query = query.or(`id.eq.${id},numero_serie.eq.${id}`);
       }
-      const { data, error } = await query.maybeSingle();
+      const { data, error } = await withTimeout(query.maybeSingle(), 6000);
       if (!error && data) {
-        return data as Certificate;
+        const hydrated = hydrateCertificate(data);
+        const local = getCertificatesFromLocalStorage().find(c => c.id === id || c.numero_serie === id);
+        return local ? cleanMergeCert(hydrated, local) : hydrated;
       }
     } catch (e) {
-      console.warn('Direct Supabase fetch by ID failed:', e);
+      console.warn('Direct Supabase fetch by ID failed or timed out:', e);
     }
   }
 
   // 2. Fallback to full list search
   const certs = await fetchAllCertificates();
-  return certs.find(c => c.id === id || c.numero_serie === id) || null;
+  const found = certs.find(c => c.id === id || c.numero_serie === id);
+  return found ? hydrateCertificate(found) : null;
 }
 
 export async function fetchCertificateBySerial(serial: string): Promise<Certificate | null> {
   if (!serial) return null;
   const normalizedSerial = serial.trim();
 
-  // 1. Direct Supabase query
+  // 1. Direct Supabase query with 6s timeout
   if (isSupabaseConfigured() && supabase) {
     try {
-      const { data, error } = await supabase
-        .from('certificados')
-        .select('*')
-        .eq('numero_serie', normalizedSerial)
-        .maybeSingle();
+      const { data, error } = await withTimeout(
+        supabase
+          .from('certificados')
+          .select('*')
+          .eq('numero_serie', normalizedSerial)
+          .maybeSingle(),
+        6000
+      );
 
       if (!error && data) {
-        return data as Certificate;
+        const hydrated = hydrateCertificate(data);
+        const local = getCertificatesFromLocalStorage().find(c => c.numero_serie.toUpperCase() === normalizedSerial.toUpperCase());
+        return local ? cleanMergeCert(hydrated, local) : hydrated;
       }
     } catch (e) {
-      console.warn('Direct Supabase fetch by serial failed:', e);
+      console.warn('Direct Supabase fetch by serial failed or timed out:', e);
     }
   }
 
   // 2. Fallback to full list search
   const certs = await fetchAllCertificates();
-  return certs.find(c => c.numero_serie.toUpperCase() === normalizedSerial.toUpperCase()) || null;
+  const found = certs.find(c => c.numero_serie.toUpperCase() === normalizedSerial.toUpperCase());
+  return found ? hydrateCertificate(found) : null;
+}
+
+export const META_PREFIX = '__MG_META__:';
+
+export interface CertificateMetadataPayload {
+  _desc?: string | null;
+  desbaste?: string;
+  tipo_construcao?: string;
+  modelo?: string;
+  tempera?: string;
+  tamanho_total_pol?: number | null;
+  tamanho_lamina_pol?: number | null;
+}
+
+export function encodeCertificateDescription(input: Record<string, any>): string | null {
+  const meta: CertificateMetadataPayload = {};
+  let hasMeta = false;
+
+  const desbaste = input.desbaste || input.Desbaste;
+  if (desbaste) {
+    meta.desbaste = String(desbaste);
+    hasMeta = true;
+  }
+  const construcao = input.tipo_construcao || input.tipoConstrucao || input.construcao || input.Construcao;
+  if (construcao) {
+    meta.tipo_construcao = String(construcao);
+    hasMeta = true;
+  }
+  if (input.modelo) {
+    meta.modelo = String(input.modelo);
+    hasMeta = true;
+  }
+  if (input.tempera) {
+    meta.tempera = String(input.tempera);
+    hasMeta = true;
+  }
+  if (input.tamanho_total_pol !== undefined && input.tamanho_total_pol !== null && input.tamanho_total_pol !== '') {
+    const p = Number(input.tamanho_total_pol);
+    if (!isNaN(p)) { meta.tamanho_total_pol = p; hasMeta = true; }
+  }
+  if (input.tamanho_lamina_pol !== undefined && input.tamanho_lamina_pol !== null && input.tamanho_lamina_pol !== '') {
+    const p = Number(input.tamanho_lamina_pol);
+    if (!isNaN(p)) { meta.tamanho_lamina_pol = p; hasMeta = true; }
+  }
+
+  let baseDesc = input.descricao;
+  if (baseDesc && typeof baseDesc === 'string') {
+    if (baseDesc.startsWith(META_PREFIX)) {
+      try {
+        const parsed = JSON.parse(baseDesc.slice(META_PREFIX.length));
+        if (parsed._desc) baseDesc = parsed._desc;
+        else baseDesc = null;
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  if (baseDesc) {
+    meta._desc = String(baseDesc);
+  }
+
+  if (hasMeta) {
+    return META_PREFIX + JSON.stringify(meta);
+  }
+
+  return baseDesc ? String(baseDesc) : null;
+}
+
+export function hydrateCertificate(cert: any): Certificate {
+  if (!cert || typeof cert !== 'object') return cert;
+
+  let meta: CertificateMetadataPayload = {};
+  let cleanDesc = cert.descricao || undefined;
+
+  if (typeof cert.descricao === 'string' && cert.descricao.startsWith(META_PREFIX)) {
+    try {
+      meta = JSON.parse(cert.descricao.slice(META_PREFIX.length));
+      cleanDesc = meta._desc || undefined;
+    } catch (e) {
+      console.warn('Failed to parse certificate metadata from descricao:', e);
+    }
+  }
+
+  const desbaste = cert.desbaste || cert.Desbaste || meta.desbaste || undefined;
+  const tipo_construcao = cert.tipo_construcao || cert.tipoConstrucao || cert.construcao || cert.Construcao || meta.tipo_construcao || undefined;
+  const modelo = cert.modelo || meta.modelo || undefined;
+  const tempera = cert.tempera || cert.tratamento_termico || meta.tempera || undefined;
+  const tamanho_total_pol = cert.tamanho_total_pol ?? meta.tamanho_total_pol ?? undefined;
+  const tamanho_lamina_pol = cert.tamanho_lamina_pol ?? meta.tamanho_lamina_pol ?? undefined;
+
+  return {
+    ...cert,
+    desbaste,
+    tipo_construcao,
+    modelo,
+    tempera,
+    tamanho_total_pol,
+    tamanho_lamina_pol,
+    descricao: cleanDesc
+  };
 }
 
 function parseNumber(val: any): number | null {
@@ -185,7 +328,7 @@ function parseNumber(val: any): number | null {
   return isNaN(num) ? null : num;
 }
 
-function sanitizeCertForSupabase(input: Record<string, any>): Record<string, any> {
+export function sanitizeCertForSupabase(input: Record<string, any>): Record<string, any> {
   const payload: Record<string, any> = {
     nome_peca: String(input.nome_peca || 'Faca Artesanal'),
     tipo_aco_damasco: String(input.tipo_aco_damasco || 'Não informado'),
@@ -195,9 +338,11 @@ function sanitizeCertForSupabase(input: Record<string, any>): Record<string, any
     foto_url: String(input.foto_url || '-')
   };
 
+  // Encoded fallback in descricao to guarantee zero data loss if table columns are missing
+  payload.descricao = encodeCertificateDescription(input);
+
   // Nullable text fields
   if (input.comprador !== undefined) payload.comprador = input.comprador ? String(input.comprador) : null;
-  if (input.descricao !== undefined) payload.descricao = input.descricao ? String(input.descricao) : null;
   if (input.material_bainha !== undefined) payload.material_bainha = input.material_bainha ? String(input.material_bainha) : null;
   if (input.acabamento !== undefined) payload.acabamento = input.acabamento ? String(input.acabamento) : null;
   if (input.edicao !== undefined) payload.edicao = input.edicao ? String(input.edicao) : null;
@@ -220,27 +365,29 @@ function sanitizeCertForSupabase(input: Record<string, any>): Record<string, any
   // Additional schema fields (if present in DB schema)
   if (input.modelo !== undefined && input.modelo) payload.modelo = String(input.modelo);
   if (input.desbaste !== undefined && input.desbaste) payload.desbaste = String(input.desbaste);
-  if (input.tipo_construcao !== undefined && input.tipo_construcao) payload.tipo_construcao = String(input.tipo_construcao);
+  const construcao = input.tipo_construcao || input.tipoConstrucao || input.construcao;
+  if (construcao !== undefined && construcao) payload.tipo_construcao = String(construcao);
 
   // Status only (serial is generated by the DB DEFAULT gerar_numero_serie())
   if (input.status !== undefined) payload.status = String(input.status);
-  // NOTE: numero_serie is intentionally NOT included — the DB auto-generates a unique one.
-  // Sending it from the client risks collisions if the same random number is generated twice.
 
   return payload;
 }
 
 export async function createCertificate(input: NewCertificateForm): Promise<Certificate> {
+  const sanitized = sanitizeCertForSupabase({ ...input, status: 'emitido' });
+
   // Try the secure server-side API route first (uses service role key)
   if (isSupabaseConfigured() && typeof window !== 'undefined') {
     try {
       const res = await fetch('/api/certificates', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(sanitizeCertForSupabase({ ...input, status: 'emitido' })),
+        body: JSON.stringify(sanitized),
       });
       if (res.ok) {
-        const savedData = await res.json() as Certificate;
+        const rawSaved = await res.json();
+        const savedData = cleanMergeCert(hydrateCertificate(rawSaved), input);
         const local = getCertificatesFromLocalStorage();
         saveCertificatesToLocalStorage([savedData, ...local]);
         return savedData;
@@ -260,13 +407,13 @@ export async function createCertificate(input: NewCertificateForm): Promise<Cert
     serialNumber = generateRandomNumericSerial();
   } while (existingSerials.has(serialNumber));
 
-  const newCert: Certificate = {
+  const newCert: Certificate = hydrateCertificate({
     ...input,
     id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `cert-${Date.now()}`,
     numero_serie: serialNumber,
     status: 'emitido',
     created_at: new Date().toISOString()
-  };
+  });
 
   const certs = getCertificatesFromLocalStorage();
   saveCertificatesToLocalStorage([newCert, ...certs]);
@@ -282,7 +429,7 @@ export async function updateCertificate(id: string, input: Partial<NewCertificat
   let updatedCert: Certificate | null = null;
   const updatedLocal = certs.map(c => {
     if (c.id === id) {
-      updatedCert = { ...c, ...input };
+      updatedCert = cleanMergeCert(c, input);
       return updatedCert;
     }
     return c;
@@ -300,12 +447,13 @@ export async function updateCertificate(id: string, input: Partial<NewCertificat
         body: JSON.stringify(sanitizeCertForSupabase(input)),
       });
       if (res.ok) {
-        const savedData = await res.json() as Certificate;
+        const rawSaved = await res.json();
+        const savedData = cleanMergeCert(hydrateCertificate(rawSaved), input);
         // Supabase succeeded — update local cache with server-confirmed record
         const refreshed = getCertificatesFromLocalStorage();
-        const merged = refreshed.map(c => c.id === id ? { ...savedData, ...input } : c);
+        const merged = refreshed.map(c => c.id === id ? savedData : c);
         saveCertificatesToLocalStorage(merged);
-        return { ...savedData, ...input } as Certificate;
+        return savedData;
       }
       console.warn('[API] PUT /api/certificates/[id] failed:', res.status, await res.text());
     } catch (e) {
@@ -396,12 +544,15 @@ export async function fetchBrandSettingsAsync(): Promise<BrandSettings> {
   if (!isSupabaseConfigured() || !supabase) return local;
 
   try {
-    const { data, error } = await supabase
-      .from('configuracoes_marca')
-      .select('*')
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .single();
+    const { data, error } = await withTimeout(
+      supabase
+        .from('configuracoes_marca')
+        .select('*')
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .single(),
+      5000
+    );
 
     if (!error && data) {
       const remote: BrandSettings = {

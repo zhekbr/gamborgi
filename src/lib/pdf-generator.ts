@@ -86,12 +86,19 @@ export async function exportCertificateToPdf(elementId: string, filename: string
     const pdfBlob = pdf.output('blob');
     const pdfFile = new File([pdfBlob], cleanFilename, { type: 'application/pdf' });
 
-    if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+    const isMobile = typeof navigator !== 'undefined' && (
+      /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 0 && /Mobile|Tablet|Android/i.test(navigator.userAgent)) ||
+      (typeof window !== 'undefined' && window.innerWidth <= 800 && navigator.maxTouchPoints > 0)
+    );
+
+    if (isMobile && typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
       try {
+        const verifyBase = typeof window !== 'undefined' ? window.location.origin : 'https://gamborgi-tau.vercel.app';
         await navigator.share({
           files: [pdfFile],
           title: cleanFilename,
-          text: 'Certificado de Autenticidade - Cutelaria Marco Gamborgi'
+          text: `Certificado de Autenticidade - Cutelaria Marco Gamborgi\nVerificação pública: ${verifyBase}`
         });
         return true;
       } catch (shareErr: any) {

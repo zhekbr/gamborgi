@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { PlusCircle, History, Settings, ShieldCheck, Home, Flame, LogOut } from 'lucide-react';
@@ -8,13 +8,71 @@ import { logoutAction } from '@/app/actions/auth';
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const handleFocusIn = (e: FocusEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        setIsKeyboardOpen(true);
+      }
+    };
+
+    const handleFocusOut = () => {
+      // Small timeout to avoid flicker when shifting between inputs
+      setTimeout(() => {
+        const active = document.activeElement as HTMLElement | null;
+        if (
+          !active ||
+          (active.tagName !== 'INPUT' &&
+            active.tagName !== 'TEXTAREA' &&
+            active.tagName !== 'SELECT' &&
+            !active.isContentEditable)
+        ) {
+          setIsKeyboardOpen(false);
+        }
+      }, 120);
+    };
+
+    window.addEventListener('focusin', handleFocusIn);
+    window.addEventListener('focusout', handleFocusOut);
+
+    // Support visualViewport detection for mobile devices (iOS / Android)
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    const handleViewportResize = () => {
+      if (vv && typeof window !== 'undefined') {
+        const isKeyboard = vv.height < window.innerHeight * 0.78;
+        if (isKeyboard) {
+          setIsKeyboardOpen(true);
+        }
+      }
+    };
+
+    if (vv) {
+      vv.addEventListener('resize', handleViewportResize);
+    }
+
+    return () => {
+      window.removeEventListener('focusin', handleFocusIn);
+      window.removeEventListener('focusout', handleFocusOut);
+      if (vv) {
+        vv.removeEventListener('resize', handleViewportResize);
+      }
+    };
+  }, []);
 
   const navItems = [
-    { label: 'Início', href: '/', icon: Home },
-    { label: 'Novo Certificado', href: '/novo-certificado', icon: PlusCircle, highlight: true },
-    { label: 'Histórico', href: '/historico', icon: History },
-    { label: 'Configurações', href: '/configuracoes', icon: Settings },
-    { label: 'Verificação Pública', href: '/verificar', icon: ShieldCheck },
+    { label: 'Início', mobileLabel: 'Início', href: '/', icon: Home },
+    { label: 'Novo Certificado', mobileLabel: 'Novo', href: '/novo-certificado', icon: PlusCircle, highlight: true },
+    { label: 'Histórico', mobileLabel: 'Histórico', href: '/historico', icon: History },
+    { label: 'Configurações', mobileLabel: 'Ajustes', href: '/configuracoes', icon: Settings },
+    { label: 'Verificação Pública', mobileLabel: 'Verificar', href: '/verificar', icon: ShieldCheck },
   ];
 
   const isActive = (path: string) => {
@@ -97,7 +155,17 @@ export const Navbar: React.FC = () => {
       </header>
 
       {/* MOBILE FLOATING BOTTOM BAR */}
-      <nav className="md:hidden fixed bottom-3 left-3 right-3 z-50 bg-white/95 backdrop-blur-2xl border border-amber-600/20 rounded-2xl px-3 py-2 flex items-center justify-around shadow-xl shadow-slate-900/10">
+      <nav
+        className={`md:hidden fixed left-2.5 right-2.5 z-50 bg-white/95 backdrop-blur-2xl border border-amber-600/20 rounded-2xl px-1.5 py-1.5 flex items-center justify-around shadow-2xl shadow-slate-950/15 transition-all duration-300 ease-in-out ${
+          isKeyboardOpen
+            ? 'translate-y-36 opacity-0 pointer-events-none'
+            : 'translate-y-0 opacity-100'
+        }`}
+        style={{
+          bottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))'
+        }}
+        aria-hidden={isKeyboardOpen}
+      >
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
@@ -105,13 +173,13 @@ export const Navbar: React.FC = () => {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl text-[10px] font-bold tracking-wider uppercase transition-all ${
+              className={`flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[10px] font-bold tracking-tight uppercase transition-all ${
                 active
-                  ? 'text-amber-900 scale-105'
+                  ? 'text-amber-900 font-extrabold scale-105'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              <div className={`p-2 rounded-xl transition-all ${
+              <div className={`p-1.5 rounded-xl transition-all ${
                 item.highlight 
                   ? 'bg-gradient-to-r from-amber-600 to-yellow-500 text-slate-950 shadow-md shadow-amber-600/30' 
                   : active 
@@ -120,7 +188,7 @@ export const Navbar: React.FC = () => {
               }`}>
                 <Icon className="w-4.5 h-4.5" />
               </div>
-              <span className="truncate max-w-[64px]">{item.label}</span>
+              <span className="text-[9.5px] leading-tight text-center">{item.mobileLabel || item.label}</span>
             </Link>
           );
         })}
@@ -129,12 +197,12 @@ export const Navbar: React.FC = () => {
         <form action={logoutAction}>
           <button
             type="submit"
-            className="flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl text-[10px] font-bold tracking-wider uppercase transition-all text-slate-500 hover:text-red-700"
+            className="flex flex-col items-center gap-0.5 py-1 px-1.5 rounded-xl text-[10px] font-bold tracking-tight uppercase transition-all text-slate-400 hover:text-red-700"
           >
-            <div className="p-2 rounded-xl">
+            <div className="p-1.5 rounded-xl">
               <LogOut className="w-4.5 h-4.5" />
             </div>
-            <span>Sair</span>
+            <span className="text-[9.5px] leading-tight">Sair</span>
           </button>
         </form>
       </nav>

@@ -346,9 +346,9 @@ export async function generateCertificateCanvas(
   specs.push(['Tamanho Lâmina', lamStr]);
 
   specs.push(['Espessura', cert.espessura_mm ? `${cert.espessura_mm} mm` : '—']);
-  specs.push(['Desbaste', cert.desbaste || '—']);
+  specs.push(['Desbaste', cert.desbaste || (cert as any).Desbaste || '—']);
   specs.push(['Têmpera', cert.tempera || cert.tratamento_termico || '—']);
-  specs.push(['Construção', cert.tipo_construcao || '—']);
+  specs.push(['Construção', cert.tipo_construcao || (cert as any).tipoConstrucao || (cert as any).construcao || (cert as any).Construcao || '—']);
   specs.push(['Acabamento', cert.acabamento || '—']);
   specs.push(['Material do Cabo', cert.material_cabo || '—']);
   specs.push(['Bainha', cert.material_bainha || '—']);
@@ -484,14 +484,24 @@ export async function downloadCertificateAsPDF(
 
   const filename = `Certificado_${cert.numero_serie.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
 
-  // Share sheet: apenas em dispositivos mobile com suporte real a arquivos
-  const isMobile = navigator.maxTouchPoints > 0;
-  if (isMobile && navigator.canShare) {
+  // Detecção mobile para exportação direta via Share Sheet (WhatsApp, etc.)
+  const isMobile = typeof navigator !== 'undefined' && (
+    /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 0 && /Mobile|Tablet|Android/i.test(navigator.userAgent)) ||
+    (typeof window !== 'undefined' && window.innerWidth <= 800 && navigator.maxTouchPoints > 0)
+  );
+
+  if (isMobile && typeof navigator !== 'undefined' && navigator.canShare) {
     const pdfBlob = pdf.output('blob');
     const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
     if (navigator.canShare({ files: [pdfFile] })) {
       try {
-        await navigator.share({ files: [pdfFile], title: filename });
+        const verifyBase = typeof window !== 'undefined' ? window.location.origin : 'https://gamborgi-tau.vercel.app';
+        await navigator.share({
+          files: [pdfFile],
+          title: `Certificado ${cert.numero_serie} - ${cert.nome_peca}`,
+          text: `Certificado de Autenticidade - ${cert.nome_peca} (Série: ${cert.numero_serie})\nCutelaria Marco Gamborgi\nVerificação pública: ${verifyBase}/verificar/${cert.numero_serie}`
+        });
         return;
       } catch (e: any) {
         if (e.name === 'AbortError') return;

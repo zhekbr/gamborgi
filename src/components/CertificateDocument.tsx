@@ -205,8 +205,8 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   {/* Desbaste */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Desbaste:</span>
-                    <span className="font-bold text-right" style={{ color: '#0f172a' }} title={certificate.desbaste}>
-                      {certificate.desbaste || '—'}
+                    <span className="font-bold text-right" style={{ color: '#0f172a' }} title={certificate.desbaste || (certificate as any).Desbaste}>
+                      {certificate.desbaste || (certificate as any).Desbaste || '—'}
                     </span>
                   </div>
 
@@ -221,8 +221,8 @@ export const CertificateDocument: React.FC<CertificateDocumentProps> = ({
                   {/* Tipo de Construção */}
                   <div className="flex justify-between pb-1 min-w-0" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)' }}>
                     <span className="font-medium shrink-0 mr-1" style={{ color: '#64748b' }}>Construção:</span>
-                    <span className="font-bold text-right" style={{ color: '#0f172a' }} title={certificate.tipo_construcao}>
-                      {certificate.tipo_construcao || '—'}
+                    <span className="font-bold text-right" style={{ color: '#0f172a' }} title={certificate.tipo_construcao || (certificate as any).tipoConstrucao || (certificate as any).construcao || (certificate as any).Construcao}>
+                      {certificate.tipo_construcao || (certificate as any).tipoConstrucao || (certificate as any).construcao || (certificate as any).Construcao || '—'}
                     </span>
                   </div>
 

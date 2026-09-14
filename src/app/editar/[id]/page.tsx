@@ -581,7 +581,7 @@ export default function EditCertificatePage({ params }: { params: Promise<{ id: 
         </div>
 
         {/* SUBMIT BUTTON BAR */}
-        <div className="sticky bottom-6 z-30 p-4 glass-panel bg-white rounded-xl flex items-center justify-end shadow-xl border border-amber-600/30">
+        <div className="p-4 glass-panel bg-white rounded-xl flex items-center justify-end shadow-xl border border-amber-600/30 mb-8 md:mb-0 md:sticky md:bottom-6 z-20">
           <button
             type="submit"
             disabled={submitting}
