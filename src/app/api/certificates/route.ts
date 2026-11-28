@@ -1,5 +1,13 @@
 import type { NextRequest } from 'next/server';
-import { getAdminSupabase, requireAuth, unauthorized, badRequest, serverError } from '../_helpers';
+import {
+  ALLOWED_CERTIFICATE_FIELDS,
+  getAdminSupabase,
+  pickAllowedFields,
+  requireAuth,
+  unauthorized,
+  badRequest,
+  serverError,
+} from '../_helpers';
 import { hydrateCertificate } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +24,7 @@ export async function GET() {
 
   if (error) {
     console.error('[API /certificates GET]', error);
-    return serverError(`Falha ao buscar certificados: ${error.message}`);
+    return serverError('Falha ao buscar certificados.');
   }
 
   const hydrated = (data || []).map(hydrateCertificate);
@@ -25,7 +33,7 @@ export async function GET() {
 
 // POST /api/certificates — create a new certificate
 export async function POST(request: NextRequest) {
-  if (!await requireAuth()) return unauthorized();
+  if (!await requireAuth(request)) return unauthorized();
 
   let body: Record<string, unknown>;
   try {
@@ -34,11 +42,15 @@ export async function POST(request: NextRequest) {
     return badRequest('Payload inválido.');
   }
 
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return badRequest('Payload inválido.');
+  }
+
   const admin = getAdminSupabase();
   if (!admin) return serverError('Supabase não configurado.');
 
-  // Sanitize: remove id, numero_serie, created_at — let DB generate them
-  const { id, numero_serie, created_at, status: _status, ...fields } = body as Record<string, unknown>;
+  // Strict allowlist: never accept id, numero_serie, created_at, or arbitrary columns
+  const fields = pickAllowedFields(body, ALLOWED_CERTIFICATE_FIELDS);
   const payload = { ...fields, status: 'emitido' };
 
   let currentPayload: Record<string, unknown> = { ...payload };

@@ -1,10 +1,27 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '../../_helpers';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 30; // Maximum allowed duration for keepalive
+export const maxDuration = 30;
 
-export async function GET() {
+function isCronAuthorized(request: NextRequest): boolean {
+  const expected = process.env.CRON_SECRET?.trim();
+  if (!expected) return true; // Optional secret: open if CRON_SECRET is not configured
+
+  const authHeader = request.headers.get('authorization');
+  if (authHeader === `Bearer ${expected}`) return true;
+
+  const querySecret = request.nextUrl.searchParams.get('secret');
+  if (querySecret === expected) return true;
+
+  return false;
+}
+
+export async function GET(request: NextRequest) {
+  if (!isCronAuthorized(request)) {
+    return NextResponse.json({ ok: false, error: 'Não autorizado.' }, { status: 401 });
+  }
+
   const admin = getAdminSupabase();
 
   if (!admin) {
@@ -15,24 +32,44 @@ export async function GET() {
   }
 
   const startTime = Date.now();
+  const nowIso = new Date().toISOString();
 
   try {
-    // Ultra-lightweight ping query to keep database warm and reset 7-day inactivity counter
-    const { data, error } = await admin
+    // 1. Prefer a real lightweight write (UPSERT 1 row) to reliably reset Supabase's 7-day inactivity timer
+    const { error: writeError } = await admin
+      .from('keep_alive')
+      .upsert({ id: 1, last_ping: nowIso }, { onConflict: 'id' });
+
+    if (!writeError) {
+      return NextResponse.json(
+        {
+          ok: true,
+          mode: 'write',
+          status: 'Supabase acordado e operacional',
+          latencyMs: Date.now() - startTime,
+          timestamp: nowIso,
+        },
+        { status: 200 }
+      );
+    }
+
+    // 2. Fallback to lightweight read if the keep_alive table migration hasn't been applied yet
+    console.warn('[KeepAlive] keep_alive write failed, falling back to SELECT:', writeError.message);
+    const { error: readError } = await admin
       .from('certificados')
       .select('id')
       .limit(1);
 
     const latencyMs = Date.now() - startTime;
 
-    if (error) {
-      console.warn('[KeepAlive] Supabase ping returned error:', error.message);
+    if (readError) {
+      console.error('[KeepAlive] Supabase fallback SELECT failed:', readError.message);
       return NextResponse.json(
         {
           ok: false,
           latencyMs,
-          error: error.message,
-          timestamp: new Date().toISOString()
+          error: 'Falha ao comunicar com o banco de dados.',
+          timestamp: nowIso,
         },
         { status: 500 }
       );
@@ -41,22 +78,22 @@ export async function GET() {
     return NextResponse.json(
       {
         ok: true,
-        status: 'Supabase acordado e operacional',
+        mode: 'select_fallback',
+        status: 'Supabase acordado (aplique a migration keep_alive para escrita ativa)',
         latencyMs,
-        count: data?.length ?? 0,
-        timestamp: new Date().toISOString()
+        timestamp: nowIso,
       },
       { status: 200 }
     );
-  } catch (err: any) {
+  } catch (err) {
     const latencyMs = Date.now() - startTime;
     console.error('[KeepAlive] Exceção durante ping do Supabase:', err);
     return NextResponse.json(
       {
         ok: false,
         latencyMs,
-        error: err?.message || 'Erro inesperado',
-        timestamp: new Date().toISOString()
+        error: 'Erro inesperado durante keep-alive.',
+        timestamp: nowIso,
       },
       { status: 500 }
     );

@@ -1,5 +1,15 @@
 import type { NextRequest } from 'next/server';
-import { getAdminSupabase, requireAuth, unauthorized, badRequest, serverError } from '../../_helpers';
+import {
+  ALLOWED_CERTIFICATE_FIELDS,
+  SERIAL_RE,
+  UUID_RE,
+  getAdminSupabase,
+  pickAllowedFields,
+  requireAuth,
+  unauthorized,
+  badRequest,
+  serverError,
+} from '../../_helpers';
 import { hydrateCertificate } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
@@ -9,10 +19,10 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!await requireAuth()) return unauthorized();
+  if (!await requireAuth(request)) return unauthorized();
 
   const { id } = await params;
-  if (!id) return badRequest('ID inválido.');
+  if (!id || !UUID_RE.test(id)) return badRequest('ID inválido.');
 
   let body: Record<string, unknown>;
   try {
@@ -21,11 +31,18 @@ export async function PUT(
     return badRequest('Payload inválido.');
   }
 
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return badRequest('Payload inválido.');
+  }
+
   const admin = getAdminSupabase();
   if (!admin) return serverError('Supabase não configurado.');
 
-  // Remove read-only fields
-  const { id: _id, numero_serie, created_at, ...fields } = body as Record<string, unknown>;
+  // Strict allowlist of editable certificate fields
+  const fields = pickAllowedFields(body, ALLOWED_CERTIFICATE_FIELDS);
+  if (fields.status !== undefined && fields.status !== 'emitido' && fields.status !== 'revogado') {
+    return badRequest('Status inválido.');
+  }
   let currentPayload = { ...fields };
 
   for (let attempt = 0; attempt < 15; attempt++) {
@@ -56,15 +73,15 @@ export async function PUT(
   return serverError('Falha ao atualizar certificado após várias tentativas.');
 }
 
-// PATCH /api/certificates/[id] — partial update (e.g. revoke/restore status)
+// PATCH /api/certificates/[id] — partial update (strictly revoke/restore status)
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!await requireAuth()) return unauthorized();
+  if (!await requireAuth(request)) return unauthorized();
 
   const { id } = await params;
-  if (!id) return badRequest('ID inválido.');
+  if (!id || !UUID_RE.test(id)) return badRequest('ID inválido.');
 
   let body: Record<string, unknown>;
   try {
@@ -73,12 +90,17 @@ export async function PATCH(
     return badRequest('Payload inválido.');
   }
 
+  const status = body?.status;
+  if (status !== 'emitido' && status !== 'revogado') {
+    return badRequest('Status inválido. Use "emitido" ou "revogado".');
+  }
+
   const admin = getAdminSupabase();
   if (!admin) return serverError('Supabase não configurado.');
 
   const { data, error } = await admin
     .from('certificados')
-    .update(body)
+    .update({ status })
     .eq('id', id)
     .select()
     .single();
@@ -96,15 +118,18 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!await requireAuth()) return unauthorized();
+  if (!await requireAuth(request)) return unauthorized();
 
   const { id } = await params;
   if (!id) return badRequest('ID inválido.');
 
+  const isUuid = UUID_RE.test(id);
+  if (!isUuid && !SERIAL_RE.test(id)) {
+    return badRequest('Identificador inválido.');
+  }
+
   const admin = getAdminSupabase();
   if (!admin) return serverError('Supabase não configurado.');
-
-  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
   let query = admin.from('certificados').delete();
   if (isUuid) {
@@ -122,4 +147,3 @@ export async function DELETE(
 
   return Response.json({ success: true }, { status: 200 });
 }
-

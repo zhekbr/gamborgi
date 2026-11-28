@@ -1,11 +1,19 @@
 import type { NextRequest } from 'next/server';
-import { getAdminSupabase, requireAuth, unauthorized, badRequest, serverError } from '../_helpers';
+import {
+  ALLOWED_BRAND_FIELDS,
+  getAdminSupabase,
+  pickAllowedFields,
+  requireAuth,
+  unauthorized,
+  badRequest,
+  serverError,
+} from '../_helpers';
 
 export const dynamic = 'force-dynamic';
 
 // POST /api/brand-settings — upsert brand settings
 export async function POST(request: NextRequest) {
-  if (!await requireAuth()) return unauthorized();
+  if (!await requireAuth(request)) return unauthorized();
 
   let body: Record<string, unknown>;
   try {
@@ -14,11 +22,15 @@ export async function POST(request: NextRequest) {
     return badRequest('Payload inválido.');
   }
 
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return badRequest('Payload inválido.');
+  }
+
   const admin = getAdminSupabase();
   if (!admin) return serverError('Supabase não configurado.');
 
-  // Remove fields not stored in the DB
-  const { id: _id, ...payload } = body;
+  // Strict allowlist of brand setting fields
+  const payload = pickAllowedFields(body, ALLOWED_BRAND_FIELDS);
   payload.updated_at = new Date().toISOString();
 
   // Try to find existing row

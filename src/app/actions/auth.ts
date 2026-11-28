@@ -1,25 +1,45 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/session';
 
 // ── In-process rate limiter ──────────────────────────────────────────────────
-// Limits login attempts per IP to protect against brute-force attacks.
-// In a multi-instance deployment, use Redis/Upstash instead.
-const RATE_LIMIT_MAX = 8;           // max attempts
-const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15-minute window
+// Limits login attempts per client IP derived from trusted request headers.
+// In a multi-instance deployment, pair with Cloudflare Rate Limiting rules or KV/Redis.
+const RATE_LIMIT_MAX = 8;                     // max attempts
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;  // 15-minute window
+const MAX_TRACKED_IPS = 1000;
 
 interface AttemptRecord { count: number; firstAttempt: number }
 const loginAttempts = new Map<string, AttemptRecord>();
 
-function getClientIP(formData: FormData): string {
-  // Server Actions don't expose the request directly; IP comes via forwarded headers
-  // injected by the framework. Fall back to a sentinel so we still rate-limit.
-  return (formData.get('__ip__') as string | null) || 'unknown';
+async function getClientIP(): Promise<string> {
+  const hdrs = await headers();
+  const cfIp = hdrs.get('cf-connecting-ip')?.trim();
+  if (cfIp) return cfIp;
+
+  const forwarded = hdrs.get('x-forwarded-for')?.split(',')[0]?.trim();
+  if (forwarded) return forwarded;
+
+  const realIp = hdrs.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
+
+  return 'unknown';
+}
+
+function pruneExpiredAttempts(now: number) {
+  if (loginAttempts.size <= MAX_TRACKED_IPS) return;
+  for (const [key, rec] of loginAttempts.entries()) {
+    if (now - rec.firstAttempt > RATE_LIMIT_WINDOW_MS) {
+      loginAttempts.delete(key);
+    }
+  }
 }
 
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
+  pruneExpiredAttempts(now);
   const rec = loginAttempts.get(ip);
   if (!rec || now - rec.firstAttempt > RATE_LIMIT_WINDOW_MS) {
     loginAttempts.set(ip, { count: 1, firstAttempt: now });
@@ -37,7 +57,7 @@ function clearAttempts(ip: string) {
 // ── Server Actions ───────────────────────────────────────────────────────────
 
 export async function loginAction(formData: FormData): Promise<{ error?: string }> {
-  const ip = getClientIP(formData);
+  const ip = await getClientIP();
 
   if (isRateLimited(ip)) {
     return { error: 'Muitas tentativas. Aguarde 15 minutos e tente novamente.' };
@@ -49,7 +69,11 @@ export async function loginAction(formData: FormData): Promise<{ error?: string 
     return { error: 'Informe a senha de acesso.' };
   }
 
-  const adminPassword = process.env.ADMIN_PASSWORD || 'gamborgi2026';
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminPassword) {
+    console.error('[Auth] ADMIN_PASSWORD não configurado no ambiente.');
+    return { error: 'Autenticação indisponível: configuração pendente no servidor.' };
+  }
 
   // Constant-time comparison to prevent timing attacks
   if (!timingSafeEqual(password, adminPassword)) {

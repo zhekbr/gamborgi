@@ -169,7 +169,7 @@ export async function fetchCertificateById(id: string): Promise<Certificate | nu
       if (isUuid) {
         query = query.eq('id', id);
       } else {
-        query = query.or(`id.eq.${id},numero_serie.eq.${id}`);
+        query = query.eq('numero_serie', id.trim());
       }
       const { data, error } = await withTimeout(query.maybeSingle(), 6000);
       if (!error && data) {
