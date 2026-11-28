@@ -1,18 +1,18 @@
-name: Keep Supabase Awake
+name: Keep Supabase Alive
 
 on:
   schedule:
-    # Runs every 2 days at 06:00 UTC to prevent the 7-day inactivity pause
-    - cron: '0 6 */2 * *'
-  workflow_dispatch:
+    # Roda a cada 3 dias às 12:00 UTC
+    - cron: '0 12 */3 * *'
+  workflow_dispatch: # Permite rodar manualmente para testar
 
 jobs:
-  ping-supabase:
+  ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Supabase Database
+      - name: Ping Supabase database
         run: |
-          echo "Pinging Supabase to prevent inactivity sleep..."
-          curl -s -f -m 30 "https://nltokdqdnmnntgbvuhqu.supabase.co/rest/v1/certificados?select=id&limit=1" \
-            -H "apikey: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sdG9rZHFkbm1ubnRnYnZ1aHF1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MDcxODMsImV4cCI6MjEwMTM4MzE4M30.quvCwF6uyZ9-JJgozk2_IdLh513dpyAnpFyYUTVXRVo' }}" \
-            || echo "Supabase responded or ping finished."
+          curl -f -s -o /dev/null \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/NOME_DA_SUA_TABELA?select=*&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}"
